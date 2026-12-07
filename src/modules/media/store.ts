@@ -1,11 +1,12 @@
 /**
- * One subscription to the backend's media state, shared by every view.
- * Holds the accent colour of the current cover and an optimistic play
+ * one subscription to the backend's media state, shared by every view.
+ * holds the accent colour of the current cover and an optimistic play
  * state, so the play button answers before the app confirms.
  */
 import { useSyncExternalStore } from "react";
 import { getMedia, onMedia, type MediaState } from "../../ipc/media";
 import { extractAccent, NEUTRAL_ACCENT } from "./accent";
+import { positionAt } from "./progress";
 
 export interface MediaSnapshot {
   /** undefined until the backend has answered once. */
@@ -37,23 +38,26 @@ function receive(state: MediaState | null) {
   });
 }
 
-/** Starts listening; later calls do nothing. */
+/** starts listening; later calls do nothing. */
 export function startMedia(): void {
   if (started) return;
   started = true;
   onMedia(receive)
     .then(() => getMedia())
     .then((state) => {
-      // An event may already have arrived; it is newer than this answer.
+      // an event may already have arrived; it is newer than this answer.
       if (snapshot.state === undefined) receive(state);
     })
     .catch(() => receive(null));
 }
 
-/** Flips the play state at once; the next backend state confirms or corrects it. */
+/** flips the play state at once; the next backend state confirms or corrects it. */
 export function setOptimisticPlaying(playing: boolean): void {
   if (!snapshot.state) return;
-  publish({ ...snapshot, state: { ...snapshot.state, playing } });
+  const now = Date.now();
+  publish({ ...snapshot, state: {
+    ...snapshot.state, playing, positionMs: positionAt(snapshot.state, now), positionAt: now,
+  } });
 }
 
 function subscribe(listener: () => void) {

@@ -1,10 +1,10 @@
-//! Word-synced lyrics from NetEase Cloud Music ("yrc" format), fetched by
-//! the backend because the service sends no CORS headers.
+//! word-synced lyrics from netease cloud music ("yrc" format), fetched by
+//! the backend because the service sends no cors headers.
 //!
-//! This is NetEase's unofficial web API: it can change or block at any
-//! time, and it is not licensed for third-party apps. Only the track's
-//! title, artist and duration are sent. The UI falls back to LRCLIB when
-//! this returns nothing. (A setting to turn it off comes in step 5.)
+//! this is netease's unofficial web api: it can change or block at any
+//! time, and it is not licensed for third-party apps. only the track's
+//! title, artist and duration are sent. the ui falls back to lrclib when
+//! this returns nothing. (a setting to turn it off comes in step 5.)
 
 use std::time::Duration;
 
@@ -18,10 +18,10 @@ const LYRIC_URL: &str = "https://music.163.com/api/song/lyric/v1";
 pub struct Song {
     pub id: u64,
     pub name: String,
-    #[serde(default)]
+    #[serde(default, alias = "ar")]
     pub artists: Vec<Artist>,
-    /// Length in ms.
-    #[serde(default)]
+    /// length in ms.
+    #[serde(default, alias = "dt")]
     pub duration: u64,
 }
 
@@ -51,7 +51,7 @@ struct LyricBody {
     lyric: Option<String>,
 }
 
-/// Lowercase letters and digits only, so "Don't Stop (Remix)" compares
+/// lowercase letters and digits only, so "don't stop (remix)" compares
 /// equal to "dont stop remix".
 fn normalize(s: &str) -> String {
     s.chars()
@@ -60,7 +60,7 @@ fn normalize(s: &str) -> String {
         .collect()
 }
 
-/// The search result that is the same recording, or None when nothing is
+/// the search result that is the same recording, or none when nothing is
 /// close enough: wrong lyrics are worse than none.
 pub fn best_match(
     songs: &[Song],
@@ -68,12 +68,24 @@ pub fn best_match(
     artist: &str,
     duration_ms: Option<u64>,
 ) -> Option<u64> {
+    ranked(songs, title, artist, duration_ms, false)
+        .first()
+        .copied()
+}
+
+fn ranked(
+    songs: &[Song],
+    title: &str,
+    artist: &str,
+    duration_ms: Option<u64>,
+    strict: bool,
+) -> Vec<u64> {
     let want_title = normalize(title);
     let want_artist = normalize(artist);
     if want_title.is_empty() {
-        return None;
+        return Vec::new();
     }
-    songs
+    let mut scored: Vec<_> = songs
         .iter()
         .filter_map(|song| {
             let name = normalize(&song.name);
@@ -104,10 +116,16 @@ pub fn best_match(
                 _ => 0,
             };
             let score = title_score + artist_score + duration_score;
-            (score >= 3).then_some((score, song.id))
+            let same = title_score == 3
+                && artist_score == 2
+                && !duration_ms.is_some_and(|expected| {
+                    song.duration > 0 && song.duration.abs_diff(expected) > 4000
+                });
+            (score >= 3 && (!strict || same)).then_some((score, song.id))
         })
-        .max_by_key(|&(score, _)| score)
-        .map(|(_, id)| id)
+        .collect();
+    scored.sort_by_key(|(score, _)| *score);
+    scored.into_iter().rev().map(|(_, id)| id).collect()
 }
 
 fn agent() -> ureq::Agent {
@@ -122,6 +140,7 @@ fn fetch(
     title: &str,
     artist: &str,
     duration_ms: Option<u64>,
+    strict: bool,
 ) -> Result<Option<String>, ureq::Error> {
     let agent = agent();
     let query = format!("{title} {artist}");
@@ -134,24 +153,34 @@ fn fetch(
         .body_mut()
         .read_json()?;
     let songs = found.result.map(|r| r.songs).unwrap_or_default();
-    let Some(id) = best_match(&songs, title, artist, duration_ms) else {
-        return Ok(None);
+    let candidates = if strict {
+        ranked(&songs, title, artist, duration_ms, true)
+    } else {
+        best_match(&songs, title, artist, duration_ms)
+            .into_iter()
+            .collect()
     };
-    let lyric: LyricResponse = agent
-        .get(LYRIC_URL)
-        .query("id", id.to_string())
-        .query("lv", "1")
-        .query("yv", "1")
-        .call()?
-        .body_mut()
-        .read_json()?;
-    Ok(lyric
-        .yrc
-        .and_then(|b| b.lyric)
-        .filter(|l| !l.trim().is_empty()))
+    for id in candidates.into_iter().take(3) {
+        let lyric: LyricResponse = agent
+            .get(LYRIC_URL)
+            .query("id", id.to_string())
+            .query("lv", "1")
+            .query("yv", "1")
+            .call()?
+            .body_mut()
+            .read_json()?;
+        if let Some(text) = lyric
+            .yrc
+            .and_then(|body| body.lyric)
+            .filter(|text| !text.trim().is_empty())
+        {
+            return Ok(Some(text));
+        }
+    }
+    Ok(None)
 }
 
-/// The word-synced lyrics (raw "yrc" text) of a track, or None.
+/// the word-synced lyrics (raw "yrc" text) of a track, or none.
 #[tauri::command]
 pub async fn lyrics_word_synced(
     title: String,
@@ -161,13 +190,74 @@ pub async fn lyrics_word_synced(
     if !crate::settings::get().media.netease {
         return Ok(None);
     }
-    tauri::async_runtime::spawn_blocking(move || fetch(&title, &artist, duration_ms))
+    let strict = crate::settings::get().media.songs_v2;
+    tauri::async_runtime::spawn_blocking(move || fetch(&title, &artist, duration_ms, strict))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| {
             log::info!("word-synced lyrics unavailable: {e}");
             e.to_string()
         })
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub async fn lyrics_local(source: u32, title: String, artist: String) -> Option<String> {
+    let settings = crate::settings::get().media;
+    if !settings.lyrics || !settings.songs_v2 {
+        return None;
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::platform::local_lyrics(source, &title, &artist)
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+#[derive(Deserialize)]
+struct BetterLyrics {
+    ttml: String,
+}
+
+#[tauri::command]
+pub async fn lyrics_better(
+    title: String,
+    artist: String,
+    album: String,
+    duration_ms: Option<u64>,
+) -> Option<String> {
+    let settings = crate::settings::get().media;
+    if !settings.lyrics || !settings.songs_v2 || title.is_empty() || artist.is_empty() {
+        return None;
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let client = agent();
+        let mut request = client
+            .get("https://api.betterlyrics.org/getLyrics")
+            .query("s", &title)
+            .query("a", &artist)
+            .query("al", &album);
+        if let Some(duration) = duration_ms {
+            request = request.query(
+                "d",
+                duration
+                    .saturating_add(500)
+                    .saturating_div(1000)
+                    .to_string(),
+            );
+        }
+        if let Ok(key) = std::env::var("QUIERA_BETTER_LYRICS_API_KEY")
+            && !key.trim().is_empty()
+        {
+            request = request.header("X-API-Key", key.trim());
+        }
+        let response: BetterLyrics = request.call().ok()?.body_mut().read_json().ok()?;
+        (response.ttml.len() <= 256 * 1024).then_some(response.ttml)
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 #[cfg(test)]

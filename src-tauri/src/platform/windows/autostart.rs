@@ -1,5 +1,5 @@
-//! Starting with Windows: the per-user `Run` key, which Windows reads at
-//! sign-in (and lists in Task Manager's Startup apps, where people can turn
+//! starting with windows: the per-user `Run` key, which windows reads at
+//! sign-in (and lists in task manager's startup apps, where people can turn
 //! it off too).
 
 use std::ffi::c_void;
@@ -11,13 +11,13 @@ use windows::Win32::System::Registry::{
 use windows::core::{HSTRING, PCWSTR, w};
 
 const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-/// Its own name, not "Quiera": another program may use that one, and
+/// its own name, not "quiera": another program may use that one, and
 /// turning this off must only ever remove ours.
 const NAME: PCWSTR = w!("QuieraIsland");
 
 pub fn set_autostart(enabled: bool) -> Result<(), String> {
     if !enabled {
-        // SAFETY: removes our own value from the current user's Run key.
+        // SAFETY: removes our own value from the current user's run key.
         let result = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, NAME) };
         return if result.is_ok() || result == ERROR_FILE_NOT_FOUND {
             Ok(())
@@ -26,7 +26,7 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
         };
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    // Quoted: the path may hold spaces.
+    // quoted: the path may hold spaces.
     let command = HSTRING::from(format!("\"{}\"", exe.display()));
     let bytes = (command.len() + 1) * 2;
     // SAFETY: the value is a nul-terminated wide string of \`bytes\` bytes.

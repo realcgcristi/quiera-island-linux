@@ -1,5 +1,5 @@
-//! The island window: a transparent, always-on-top surface at the top of the
-//! primary monitor. It never takes focus, and outside the region the frontend
+//! the island window: a transparent, always-on-top surface at the top of the
+//! primary monitor. it never takes focus, and outside the region the frontend
 //! reports (the drawn pill) clicks go to the windows underneath.
 
 pub mod geometry;
@@ -11,17 +11,17 @@ use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 use crate::platform;
 
 pub const LABEL: &str = "island";
-/// The island's shortcut was pressed: the interface shows or hides it.
+/// the island's shortcut was pressed: the interface shows or hides it.
 pub const TOGGLE_EVENT: &str = "island://toggle";
 
-/// Large enough for the biggest expanded state plus shadow and flares
+/// large enough for the biggest expanded state plus shadow and flares
 /// (docs/02-decisions-design-fonctionnalites.md §3.4).
 const LOGICAL_SIZE: (f64, f64) = (680.0, 380.0);
 
-/// The frontend sends a handful of rectangles; anything beyond this is a bug.
+/// the frontend sends a handful of rectangles; anything beyond this is a bug.
 const MAX_REGION_RECTS: usize = 16;
 
-/// Places the island window, applies its native styles and shows it.
+/// places the island window, applies its native styles and shows it.
 pub fn setup(handle: &AppHandle) -> tauri::Result<()> {
     let window = handle
         .get_webview_window(LABEL)
@@ -33,7 +33,7 @@ pub fn setup(handle: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// The monitor the settings name, or the primary one (also when the named
+/// the monitor the settings name, or the primary one (also when the named
 /// one is unplugged).
 fn chosen_monitor(window: &WebviewWindow) -> tauri::Result<Option<tauri::Monitor>> {
     if let Some(name) = crate::settings::get().general.screen {
@@ -48,7 +48,7 @@ fn chosen_monitor(window: &WebviewWindow) -> tauri::Result<Option<tauri::Monitor
     window.primary_monitor()
 }
 
-/// Moves and sizes the window for the chosen monitor's current scale.
+/// moves and sizes the window for the chosen monitor's current scale.
 pub fn place(window: &WebviewWindow) -> tauri::Result<()> {
     let Some(monitor) = chosen_monitor(window)? else {
         log::warn!("no monitor; island left where it is");
@@ -76,23 +76,23 @@ pub fn place(window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
-/// The island's shortcut shows and hides it (over a game in fullscreen,
-/// where it hides by itself). Held by the launcher's shortcut thread.
+/// the island's shortcut shows and hides it (over a game in fullscreen,
+/// where it hides by itself). held by the launcher's shortcut thread.
 pub fn start_shortcut(app: &AppHandle) {
     let app = app.clone();
     platform::on_island_hotkey(move || {
         use tauri::Emitter;
-        // A fullscreen game can sit above other topmost windows.
+        // a fullscreen game can sit above other topmost windows.
         platform::raise_island();
         let _ = app.emit(TOGGLE_EVENT, ());
     });
     apply_shortcut();
 }
 
-/// Whether Windows gave the island's shortcut (false: another app holds it).
+/// whether windows gave the island's shortcut (false: another app holds it).
 static SHORTCUT_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-/// Holds the shortcut the settings ask for (none when there is none).
+/// holds the shortcut the settings ask for (none when there is none).
 pub fn apply_shortcut() {
     let wanted = crate::settings::get().general.island_shortcut;
     let held = platform::set_island_hotkey(&wanted) || wanted.is_none();
@@ -102,13 +102,13 @@ pub fn apply_shortcut() {
     SHORTCUT_HELD.store(held, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Whether the island's shortcut works (another app may hold it).
+/// whether the island's shortcut works (another app may hold it).
 #[tauri::command]
 pub fn island_shortcut_held() -> bool {
     SHORTCUT_HELD.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// While a new shortcut is recorded, the current one lets its keys through.
+/// while a new shortcut is recorded, the current one lets its keys through.
 #[tauri::command]
 pub fn island_shortcut_recording(recording: bool) {
     if recording {
@@ -118,13 +118,25 @@ pub fn island_shortcut_recording(recording: bool) {
     }
 }
 
-/// Asks the web view to keep its memory low while the island is closed.
+/// asks the web view to keep its memory low while the island is closed.
 #[tauri::command]
 pub fn island_memory(window: WebviewWindow, low: bool) {
     platform::set_webview_memory_low(&window, low);
 }
 
-/// Mirrors `Monitor` in `src/ipc/settings.ts`.
+#[tauri::command]
+pub fn island_editing(window: WebviewWindow, active: bool) {
+    if window.label() != LABEL {
+        return;
+    }
+    if active {
+        platform::focus_island(&window);
+    } else {
+        platform::restore_focus();
+    }
+}
+
+/// mirrors `Monitor` in `src/ipc/settings.ts`.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct MonitorInfo {
     pub name: String,
@@ -133,7 +145,7 @@ pub struct MonitorInfo {
     pub primary: bool,
 }
 
-/// The monitors the island can go on.
+/// the monitors the island can go on.
 #[tauri::command]
 pub fn settings_monitors(app: AppHandle) -> Vec<MonitorInfo> {
     let Some(window) = app.get_webview_window(LABEL) else {
@@ -160,8 +172,8 @@ pub fn settings_monitors(app: AppHandle) -> Vec<MonitorInfo> {
         .collect()
 }
 
-/// Limits drawing and hit-testing to `rects` (CSS pixels of the window).
-/// An empty list makes the whole window click-through and invisible.
+/// limits drawing and hit-testing to `rects` (css pixels of the window).
+/// an empty list makes the whole window click-through and invisible.
 #[tauri::command]
 pub fn set_island_region(window: WebviewWindow, rects: Vec<LogicalRect>) -> Result<(), String> {
     if rects.len() > MAX_REGION_RECTS {

@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+Comment=Quiera Linux Community Edition
+Comment[fr]=Édition communautaire Linux de Quiera
+Exec={{exec}}{{exec_arg}}
+Icon={{icon}}
+Categories={{categories}}
+StartupWMClass={{exec}}
+Terminal=false
+Actions=Launcher;Settings;Toggle;
+
+[Desktop Action Launcher]
+Name=Open Launcher
+Name[fr]=Ouvrir le lanceur
+Exec={{exec}} --launcher
+
+[Desktop Action Settings]
+Name=Linux Community Edition
+Name[fr]=Édition communautaire Linux
+Exec={{exec}} --settings
+
+[Desktop Action Toggle]
+Name=Show or Hide the Island
+Name[fr]=Afficher ou masquer l’île
+Exec={{exec}} --toggle

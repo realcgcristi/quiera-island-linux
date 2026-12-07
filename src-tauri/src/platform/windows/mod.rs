@@ -1,4 +1,4 @@
-//! Windows implementation: the primary target. Features are switched on here
+//! windows implementation: the primary target. features are switched on here
 //! as each development step lands and passes its checks.
 
 mod agent_pipe;

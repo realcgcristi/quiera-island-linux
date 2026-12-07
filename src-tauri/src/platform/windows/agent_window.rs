@@ -1,9 +1,9 @@
-//! Which window an AI agent runs in (a terminal, VS Code), so a click on
+//! which window an ai agent runs in (a terminal, vs code), so a click on
 //! the island brings it back; and whether its user is looking at it.
 //!
-//! Found from the hook, a child of the agent: the console the agent is
-//! attached to (a classic console, or Windows Terminal's tab), else the
-//! first ancestor process with a window of its own (VS Code and its forks).
+//! found from the hook, a child of the agent: the console the agent is
+//! attached to (a classic console, or windows terminal's tab), else the
+//! first ancestor process with a window of its own (vs code and its forks).
 
 use std::ffi::c_void;
 
@@ -20,9 +20,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, HSTRING};
 
-/// Ancestors looked at, at most: hook → agent → shell → terminal…
+/// ancestors looked at, at most: hook -> agent -> shell -> terminal…
 const MAX_DEPTH: usize = 8;
-/// Processes whose windows are never an agent's: the desktop, the taskbar.
+/// processes whose windows are never an agent's: the desktop, the taskbar.
 const NOT_A_HOST: [&str; 3] = ["explorer.exe", "sihost.exe", "svchost.exe"];
 
 struct Process {
@@ -61,8 +61,8 @@ fn processes() -> Vec<Process> {
     list
 }
 
-/// A path's short form (`D:\NOMATR~1\…`), without spaces where the volume
-/// keeps short names; None when it has none, or the path does not exist.
+/// a path's short form (`D:\NOMATR~1\…`), without spaces where the volume
+/// keeps short names; none when it has none, or the path does not exist.
 pub fn short_path(path: &str) -> Option<String> {
     let wide = HSTRING::from(path);
     // SAFETY: asks for the size, then fills a buffer of that size.
@@ -78,13 +78,13 @@ pub fn short_path(path: &str) -> Option<String> {
     }
 }
 
-/// Whether a process of this name (`claude.exe`) is running.
+/// whether a process of this name (`claude.exe`) is running.
 pub fn process_running(name: &str) -> bool {
     let name = name.to_lowercase();
     processes().iter().any(|p| p.name == name)
 }
 
-/// The ancestors of this process, nearest first.
+/// the ancestors of this process, nearest first.
 fn ancestors(list: &[Process]) -> Vec<&Process> {
     let mut chain = Vec::new();
     let mut pid = std::process::id();
@@ -95,7 +95,7 @@ fn ancestors(list: &[Process]) -> Vec<&Process> {
         let Some(parent) = list.iter().find(|p| p.pid == me.parent) else {
             break;
         };
-        // A loop (process numbers are reused) ends the walk.
+        // a loop (process numbers are reused) ends the walk.
         if parent.pid == 0 || chain.iter().any(|p: &&Process| p.pid == parent.pid) {
             break;
         }
@@ -105,8 +105,8 @@ fn ancestors(list: &[Process]) -> Vec<&Process> {
     chain
 }
 
-/// A visible window, or the visible window that owns it (Windows
-/// Terminal's tabs have an invisible console window owned by the terminal).
+/// a visible window, or the visible window that owns it (windows
+/// terminal's tabs have an invisible console window owned by the terminal).
 fn shown(hwnd: HWND) -> Option<HWND> {
     // SAFETY: read-only queries on a window handle.
     unsafe {
@@ -125,7 +125,7 @@ fn shown(hwnd: HWND) -> Option<HWND> {
     }
 }
 
-/// The console window of process `pid`, if it has one.
+/// the console window of process `pid`, if it has one.
 fn console_of(pid: u32) -> Option<HWND> {
     // SAFETY: this process leaves its own console (the hook needs none),
     // borrows the other's for one query, and leaves it.
@@ -140,7 +140,7 @@ fn console_of(pid: u32) -> Option<HWND> {
     }
 }
 
-/// A window's title (development aid: tests check the window found).
+/// a window's title (development aid: tests check the window found).
 pub fn window_title(window: isize) -> String {
     title(hwnd(window))
 }
@@ -158,7 +158,7 @@ fn title(hwnd: HWND) -> String {
     }
 }
 
-/// The visible, unowned, titled windows of process `pid`.
+/// the visible, unowned, titled windows of process `pid`.
 fn windows_of(pid: u32) -> Vec<HWND> {
     struct Search {
         pid: u32,
@@ -192,7 +192,7 @@ fn windows_of(pid: u32) -> Vec<HWND> {
     search.found
 }
 
-/// The window the agent that started this hook runs in. `project`, the
+/// the window the agent that started this hook runs in. `project`, the
 /// folder's name, picks among an editor's windows (one per folder).
 pub fn agent_window(project: &str) -> Option<isize> {
     let list = processes();
@@ -226,7 +226,7 @@ fn hwnd(value: isize) -> HWND {
     HWND(value as *mut c_void)
 }
 
-/// Brings the window to the front, restored if minimized. False when it is gone.
+/// brings the window to the front, restored if minimized. false when it is gone.
 pub fn focus_window(window: isize) -> bool {
     let window = hwnd(window);
     // SAFETY: a stale handle is checked first; the calls only fail then.
@@ -241,7 +241,7 @@ pub fn focus_window(window: isize) -> bool {
     }
 }
 
-/// Whether the user is in this window now (it, or a window it owns, has the keyboard).
+/// whether the user is in this window now (it, or a window it owns, has the keyboard).
 pub fn window_in_front(window: isize) -> bool {
     // SAFETY: read-only queries.
     unsafe {

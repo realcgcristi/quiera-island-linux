@@ -5,9 +5,9 @@ import { bodyPath, FLARE, leftFlarePath, rightFlarePath, silhouetteWidth } from 
 import { DURATIONS, slowed, SPRINGS, type Spring } from "./springs";
 
 interface IslandShellProps {
-  /** Where the shell is heading. Changing it mid-flight retargets the springs. */
+  /** where the shell is heading. changing it mid-flight retargets the springs. */
   target: ShellTarget;
-  /** Shape at mount, before springing toward `target`. */
+  /** shape at mount, before springing toward `target`. */
   initial: ShellTarget;
   /** 1 = normal speed; 4 = four times slower (debug). */
   timeScale: number;
@@ -19,9 +19,9 @@ interface IslandShellProps {
 }
 
 /**
- * The island's physical surface. Every dimension is a spring-driven motion
+ * the island's physical surface. every dimension is a spring-driven motion
  * value: a new target never restarts an animation, it bends the current one,
- * keeping its velocity. Content lives in a clip that follows the same values.
+ * keeping its velocity. content lives in a clip that follows the same values.
  */
 export function IslandShell({
   target,
@@ -45,7 +45,7 @@ export function IslandShell({
   useEffect(() => {
     const spring = (s: Spring) => (reducedMotion ? { duration: 0.12 } : slowed(s, timeScale));
     const tween = (seconds: number) => ({ duration: seconds * timeScale, ease: "easeOut" as const });
-    // Growing uses the bouncier spring, shrinking the calm one, per axis.
+    // growing uses the bouncier spring, shrinking the calm one, per axis.
     const pick = (value: MotionValue<number>, to: number, grow: Spring, shrink: Spring) =>
       spring(to >= value.get() ? grow : shrink);
 

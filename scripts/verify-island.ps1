@@ -1,17 +1,17 @@
 <#
-.SYNOPSIS
-  Checks the running island window: styles, region, focus and click-through,
-  then measures memory and idle CPU of Quiera and its WebView2 processes.
+.synopsis
+  checks the running island window: styles, region, focus and click-through,
+  then measures memory and idle cpu of quiera and its webview2 processes.
 
-.DESCRIPTION
-  Start Quiera first (release build recommended). The focus test opens a
+.description
+  start quiera first (release build recommended). the focus test opens a
   temporary "probe" window that takes focus, clicks the island, and checks the
-  probe kept focus. The click-through test clicks inside the island window but
-  outside the pill and checks the probe received the click. The mouse is moved
+  probe kept focus. the click-through test clicks inside the island window but
+  outside the pill and checks the probe received the click. the mouse is moved
   for about two seconds, then put back.
 
-.EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts/verify-island.ps1
+.example
+  powershell -executionpolicy bypass -file scripts/verify-island.ps1
 #>
 param(
   [int]$CpuSampleSeconds = 30
@@ -44,7 +44,7 @@ public static class U {
 }
 '@
 
-# Physical pixels everywhere, whatever the display scale.
+# physical pixels everywhere, whatever the display scale.
 [void][U]::SetProcessDpiAwarenessContext([IntPtr](-4))
 
 $results = New-Object System.Collections.Generic.List[object]
@@ -52,7 +52,6 @@ function Check([string]$name, [bool]$ok, [string]$detail = '') {
   $results.Add([pscustomobject]@{ Check = $name; Result = $(if ($ok) { 'OK' } else { 'ECHEC' }); Detail = $detail })
 }
 
-# --- Find the island window -------------------------------------------------
 $proc = Get-Process quiera -ErrorAction SilentlyContinue |
   Where-Object { $_.Path -like '*\src-tauri\target\*' } | Select-Object -First 1
 if (-not $proc) { throw 'Quiera (src-tauri\target build) is not running.' }
@@ -72,7 +71,6 @@ $cb = [U+EnumProc] {
 if ($script:island -eq [IntPtr]::Zero) { throw 'Island window not found (is it visible?).' }
 $island = $script:island
 
-# --- Styles -----------------------------------------------------------------
 $ex = [int64][U]::GetWindowLongPtr($island, -20)
 $flags = @{ TOOLWINDOW = 0x80; NOACTIVATE = 0x08000000; LAYERED = 0x80000; TOPMOST = 0x8; APPWINDOW = 0x40000 }
 foreach ($f in 'TOOLWINDOW', 'NOACTIVATE', 'LAYERED', 'TOPMOST') {
@@ -80,7 +78,6 @@ foreach ($f in 'TOOLWINDOW', 'NOACTIVATE', 'LAYERED', 'TOPMOST') {
 }
 Check 'Pas de WS_EX_APPWINDOW (absent de la barre des taches et d''Alt+Tab)' (($ex -band $flags.APPWINDOW) -eq 0)
 
-# --- Geometry and region ----------------------------------------------------
 $wr = New-Object U+RECT; [void][U]::GetWindowRect($island, [ref]$wr)
 $rb = New-Object U+RECT; $kind = [U]::GetWindowRgnBox($island, [ref]$rb)
 Check 'Fenetre collee en haut de l''ecran' ($wr.T -eq 0) "rect ($($wr.L),$($wr.T))-($($wr.R),$($wr.B))"
@@ -94,7 +91,6 @@ $hitOut = [U]::GetAncestor([U]::WindowFromPoint($outside), 2)
 Check 'Le centre de la pilule appartient a l''ile' ($hitPill -eq $island)
 Check 'Sous la pilule, la fenetre ne capte rien' ($hitOut -ne $island)
 
-# --- Focus and click-through with a probe window ----------------------------
 $log = Join-Path $env:TEMP "quiera-probe-$PID.txt"
 Remove-Item $log -ErrorAction SilentlyContinue
 $probeScript = @"
@@ -143,7 +139,6 @@ if ($probeHwnd -eq [IntPtr]::Zero) {
 Stop-Process -Id $probe.Id -ErrorAction SilentlyContinue
 Remove-Item $log -ErrorAction SilentlyContinue
 
-# --- Memory and idle CPU ----------------------------------------------------
 function Get-Tree([int]$rootId) {
   $all = Get-CimInstance Win32_Process
   $ids = @($rootId); $frontier = @($rootId)

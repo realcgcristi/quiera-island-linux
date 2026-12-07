@@ -1,6 +1,6 @@
 /**
- * The latest system peek, and the hook that announces each one on the
- * island. A peek of the same kind replaces the one on screen (holding the
+ * the latest system peek, and the hook that announces each one on the
+ * island. a peek of the same kind replaces the one on screen (holding the
  * volume key updates the bar instead of stacking peeks).
  */
 import { useEffect, useSyncExternalStore } from "react";
@@ -29,7 +29,7 @@ export function useSystemPeeks(controller: IslandController): void {
     onSystemPeek((peek) => {
       current = peek;
       for (const l of listeners) l();
-      // A notification has more to read.
+      // a notification has more to read.
       controller.showPeek(`${SYSTEM_PEEK_PREFIX}${peek.kind}`, peek.kind === "notification" ? NOTIFICATION_HOLD_MS : undefined);
     })
       .then((stop) => {

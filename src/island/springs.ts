@@ -29,9 +29,9 @@ export const SPRINGS = {
   y: spring(550, 45, 0.8),
 } as const;
 
-/** Durations in seconds. */
+/** durations in seconds. */
 export const DURATIONS = {
-  /** The flares fading in when the birth bubble meets the edge. */
+  /** the flares fading in when the birth bubble meets the edge. */
   flares: 0.3,
   fill: 0.3,
   contentIn: 0.22,
@@ -39,14 +39,14 @@ export const DURATIONS = {
   contentOut: 0.09,
 } as const;
 
-/** The birth bubble meets the screen edge this long after it starts rising. */
+/** the birth bubble meets the screen edge this long after it starts rising. */
 export const BIRTH_IMPACT_MS = 240;
 
-/** How long a shrunk-away region is kept so the animation is not clipped. */
+/** how long a shrunk-away region is kept so the animation is not clipped. */
 export const REGION_HOLD_MS = 700;
 
 /**
- * The same spring played `factor` times slower: stiffness scales with the
+ * the same spring played `factor` times slower: stiffness scales with the
  * square of time, damping linearly (mass unchanged).
  */
 export function slowed(s: Spring, factor: number): Spring {

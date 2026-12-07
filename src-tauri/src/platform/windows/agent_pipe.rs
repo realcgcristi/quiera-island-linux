@@ -1,6 +1,6 @@
-//! The channel between AI agents and the island: a named pipe only the
-//! current user can open, never reachable from another machine. Each
-//! connection carries one message, a line of JSON; a reply, when one is
+//! the channel between ai agents and the island: a named pipe only the
+//! current user can open, never reachable from another machine. each
+//! connection carries one message, a line of json; a reply, when one is
 //! awaited (a permission asked), comes back on the same connection.
 
 use std::fs::{File, OpenOptions};
@@ -26,15 +26,15 @@ use windows::Win32::System::Pipes::{
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
-/// A message longer than this is not one of ours: it is dropped.
+/// a message longer than this is not one of ours: it is dropped.
 const MAX_MESSAGE: u64 = 64 * 1024;
-/// How long the sender waits for a busy pipe before giving up.
+/// how long the sender waits for a busy pipe before giving up.
 const BUSY_WAIT_MS: u32 = 500;
 
-/// The current user's SID, as text ("S-1-5-21-…").
+/// the current user's sid, as text ("s-1-5-21-…").
 fn user_sid() -> Option<String> {
     // SAFETY: the token is opened, queried into a buffer of the size it
-    // asked for, and closed; the SID string is freed with LocalFree.
+    // asked for, and closed; the sid string is freed with localfree.
     unsafe {
         let mut token = HANDLE::default();
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
@@ -59,16 +59,16 @@ fn user_sid() -> Option<String> {
     }
 }
 
-/// One pipe per user: two people signed in on the same PC each have theirs.
+/// one pipe per user: two people signed in on the same pc each have theirs.
 fn pipe_name(sid: &str) -> String {
     format!(r"\\.\pipe\quiera-agents-{sid}")
 }
 
-/// What handles a message: the message, and a check that its sender is
+/// what handles a message: the message, and a check that its sender is
 /// still connected (an agent interrupted while it waits hangs up).
 type AgentHandler = dyn Fn(String, &dyn Fn() -> bool) -> Option<String> + Send + Sync;
 
-/// Calls `handler` with each message an agent sends, on a thread of its own
+/// calls `handler` with each message an agent sends, on a thread of its own
 /// per connection; what it returns, if anything, is sent back as the reply.
 pub fn serve_agent_pipe(
     handler: impl Fn(String, &dyn Fn() -> bool) -> Option<String> + Send + Sync + 'static,
@@ -80,7 +80,7 @@ pub fn serve_agent_pipe(
     let handler = std::sync::Arc::new(handler);
     std::thread::spawn(move || {
         let name = HSTRING::from(pipe_name(&sid));
-        // Only this user may connect: not other accounts, not the network.
+        // only this user may connect: not other accounts, not the network.
         let sddl = HSTRING::from(format!("D:P(A;;GA;;;{sid})"));
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         // SAFETY: the descriptor is built from a constant-shaped string and
@@ -105,14 +105,14 @@ pub fn serve_agent_pipe(
         };
         let mut first = true;
         loop {
-            // The first instance must be new: no other program may have
-            // created the pipe before Quiera to listen in its place.
+            // the first instance must be new: no other program may have
+            // created the pipe before quiera to listen in its place.
             let open_mode = if first {
                 PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE
             } else {
                 PIPE_ACCESS_DUPLEX
             };
-            // SAFETY: plain call; the handle is checked, then owned by a File.
+            // SAFETY: plain call; the handle is checked, then owned by a file.
             let pipe = unsafe {
                 CreateNamedPipeW(
                     PCWSTR(name.as_ptr()),
@@ -149,7 +149,7 @@ pub fn serve_agent_pipe(
     });
 }
 
-/// Reads one message from a connection, and writes back the reply, if any.
+/// reads one message from a connection, and writes back the reply, if any.
 fn answer(file: File, handler: &AgentHandler) {
     let mut line = String::new();
     let mut reader = BufReader::new((&file).take(MAX_MESSAGE));
@@ -166,8 +166,8 @@ fn answer(file: File, handler: &AgentHandler) {
     }
 }
 
-/// Sends one message to the island, and with `reply`, waits for its answer
-/// (none when Quiera is not running, or has nothing to say: the agent then
+/// sends one message to the island, and with `reply`, waits for its answer
+/// (none when quiera is not running, or has nothing to say: the agent then
 /// goes on as if nothing had been sent).
 pub fn send_agent_message(message: &str, reply: bool) -> Option<String> {
     let sid = user_sid()?;
@@ -175,7 +175,7 @@ pub fn send_agent_message(message: &str, reply: bool) -> Option<String> {
     let mut pipe = match OpenOptions::new().read(true).write(true).open(&name) {
         Ok(pipe) => pipe,
         Err(e) if e.raw_os_error() == Some(ERROR_PIPE_BUSY.0 as i32) => {
-            // Every instance is taken for a moment: wait for one, once.
+            // every instance is taken for a moment: wait for one, once.
             let wide = HSTRING::from(name.as_str());
             // SAFETY: plain call with a valid string.
             if !unsafe { WaitNamedPipeW(PCWSTR(wide.as_ptr()), BUSY_WAIT_MS) }.as_bool() {

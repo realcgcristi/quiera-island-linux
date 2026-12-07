@@ -1,4 +1,4 @@
-//! The PC's addresses on its local network, for links a phone opens.
+//! the pc's addresses on its local network, for links a phone opens.
 
 use std::net::Ipv4Addr;
 
@@ -13,8 +13,8 @@ use windows::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
 const IF_TYPE_ETHERNET: u32 = 6;
 const IF_TYPE_WIFI: u32 = 71;
 
-/// Adapters that look like Ethernet but lead elsewhere than the room's
-/// network: VPNs and virtual machines' switches.
+/// adapters that look like ethernet but lead elsewhere than the room's
+/// network: vpns and virtual machines' switches.
 const VIRTUAL: [&str; 9] = [
     "virtual",
     "hyper-v",
@@ -27,8 +27,8 @@ const VIRTUAL: [&str; 9] = [
     "zerotier",
 ];
 
-/// IPv4 addresses of the Wi-Fi and Ethernet adapters that are up and have a
-/// gateway (a router), virtual and VPN adapters left out.
+/// ipv4 addresses of the wi-fi and ethernet adapters that are up and have a
+/// gateway (a router), virtual and vpn adapters left out.
 pub fn lan_addresses() -> Vec<Ipv4Addr> {
     let flags = GAA_FLAG_INCLUDE_GATEWAYS
         | GAA_FLAG_SKIP_ANYCAST
@@ -39,7 +39,7 @@ pub fn lan_addresses() -> Vec<Ipv4Addr> {
     let mut buffer: Vec<u64>;
     loop {
         buffer = vec![0; (size as usize).div_ceil(8)];
-        // SAFETY: the buffer holds `size` bytes, as Windows is told.
+        // SAFETY: the buffer holds `size` bytes, as windows is told.
         let result = unsafe {
             GetAdaptersAddresses(
                 u32::from(AF_INET.0),
@@ -59,7 +59,7 @@ pub fn lan_addresses() -> Vec<Ipv4Addr> {
     }
     let mut out = Vec::new();
     let mut adapter = buffer.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
-    // SAFETY: a linked list Windows wrote into `buffer`, alive while it is.
+    // SAFETY: a linked list windows wrote into `buffer`, alive while it is.
     unsafe {
         while let Some(a) = adapter.as_ref() {
             adapter = a.Next;

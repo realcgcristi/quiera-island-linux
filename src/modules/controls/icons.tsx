@@ -10,7 +10,7 @@ const stroke = {
   strokeLinejoin: "round",
 } as const;
 
-/** Two sliders: the Controls tab. */
+/** two sliders: the controls tab. */
 export function SlidersIcon({ size = 24 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" {...stroke} strokeWidth={1.9} aria-hidden="true">

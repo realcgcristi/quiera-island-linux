@@ -1,4 +1,4 @@
-/* Apple's timer orange, and the green of its Start button. */
+/* apple's timer orange, and the green of its start button. */
 .timer-activity,
 .timer-live,
 .timer-picker {
@@ -8,7 +8,6 @@
   --start-soft: rgba(48, 209, 88, 0.2);
 }
 
-/* ---- Closed island ---- */
 
 .timer-activity {
   box-sizing: border-box;
@@ -81,7 +80,7 @@
   transition: stroke-dashoffset 0.9s linear;
 }
 
-/* ---- Open: the countdown ---- */
+/* ---- open: the countdown ---- */
 
 .timer-live {
   box-sizing: border-box;
@@ -152,7 +151,7 @@
   opacity: 0.6;
 }
 
-/* ---- Open: the wheels ---- */
+/* ---- open: the wheels ---- */
 
 .timer-picker {
   box-sizing: border-box;
@@ -168,7 +167,7 @@
   display: flex;
 }
 
-/* The selected row, across the three wheels. */
+/* the selected row, across the three wheels. */
 .timer-wheels-band {
   position: absolute;
   left: 0;
@@ -189,7 +188,7 @@
   cursor: grab;
   touch-action: none;
   user-select: none;
-  /* Rows fade out toward the top and the bottom. */
+  /* rows fade out toward the top and the bottom. */
   mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
 }
 
@@ -197,7 +196,7 @@
   cursor: grabbing;
 }
 
-/* The rows start one row down: row 0 sits in the middle at rest. */
+/* the rows start one row down: row 0 sits in the middle at rest. */
 .timer-wheel-rows {
   position: absolute;
   left: 0;
@@ -222,7 +221,7 @@
   color: var(--text-1);
 }
 
-/* The unit, fixed in the band beside the number. */
+/* the unit, fixed in the band beside the number. */
 .timer-wheel-unit {
   position: absolute;
   left: 40px;
@@ -244,7 +243,7 @@
   border-radius: 50%;
   font: 600 13px var(--font-ui);
   cursor: pointer;
-  /* The ring inside the edge, as on Apple's round buttons. */
+  /* the ring inside the edge, as on apple's round buttons. */
   box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3.5px currentColor;
   transition: filter 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
@@ -266,3 +265,77 @@
   background: var(--start-soft);
   color: var(--start);
 }
+
+.timer-dashboard {
+  --timer: #ff9f0a;
+  --timer-soft: #ff9f0a34;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  height: 100%;
+  padding: 8px 18px 14px;
+}
+
+.timer-tabs {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  align-self: flex-start;
+  padding: 3px;
+  border-radius: 9px;
+  background: #ffffff10;
+}
+
+.timer-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b6b6bf;
+  font: 600 11px var(--font-ui);
+  cursor: pointer;
+}
+
+.timer-tabs button[aria-pressed="true"], .timer-tabs button:hover { background: #ffffff1b; color: white; }
+.timer-tabs button > span, .timer-activity-count { color: #ffd498; font-size: 10px; }
+.timer-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; }
+.timer-list h3 { margin: 3px 0 6px; color: #adadb5; font: 600 11px var(--font-ui); }
+.timer-list h3:not(:first-child) { margin-top: 9px; }
+.timer-list .timer-live { height: auto; min-height: 52px; gap: 9px; margin-bottom: 5px; padding: 6px 9px; border-radius: 11px; background: #ffffff0f; }
+.timer-list .timer-live-text { flex: 1; min-width: 0; align-items: flex-start; }
+.timer-list .timer-live-name { max-width: 100%; overflow: hidden; color: #d3d3d9; text-overflow: ellipsis; white-space: nowrap; }
+.timer-list .timer-live-time { font-size: 24px; }
+.timer-list .timer-circle { width: 34px; height: 34px; }
+.timer-list .timer-live-buttons { gap: 6px; }
+.timer-preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.timer-preset {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: #ffffff11;
+  color: #ffd296;
+  font: 600 12px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.timer-preset:hover:not(:disabled) { background: #ff9f0a2b; }
+.timer-preset:disabled { opacity: .48; cursor: default; }
+.timer-preset strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timer-preset small { color: #b3b3bd; font-size: 10px; }
+.timer-saved { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.timer-saved .timer-preset { flex-direction: row; align-items: center; justify-content: space-between; min-height: 32px; }
+.timer-custom { flex: 1; min-height: 0; }
+.timer-custom-name { display: flex; gap: 6px; }
+.timer-custom .timer-picker { height: auto; padding: 8px 8px 0; }

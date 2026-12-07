@@ -1,4 +1,4 @@
-/** One subscription to the shelf's items, shared by every view. */
+/** one subscription to the shelf's items, shared by every view. */
 import { useSyncExternalStore } from "react";
 import { getShelf, onShelf, type ShelfItem } from "../../ipc/shelf";
 

@@ -1,10 +1,10 @@
-//! Shortcuts `RegisterHotKey` cannot hold: a modifier alone (Ctrl, Alt,
-//! Shift, Win) and a key pressed twice. A low-level keyboard hook, installed
+//! shortcuts `RegisterHotKey` cannot hold: a modifier alone (ctrl, alt,
+//! shift, win) and a key pressed twice. a low-level keyboard hook, installed
 //! only while such a shortcut is chosen, watches that one key: pressed and
 //! released with no other key in between (a "tap"), once, or twice in a row.
 //!
-//! It never keeps which other key was pressed (only that one was, so Ctrl+C
-//! is not a tap of Ctrl), and lets every key through untouched.
+//! it never keeps which other key was pressed (only that one was, so ctrl+c
+//! is not a tap of ctrl), and lets every key through untouched.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -19,9 +19,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::settings::Hotkey;
 
-/// A press longer than this is holding the key, not tapping it.
+/// a press longer than this is holding the key, not tapping it.
 const TAP_MAX: Duration = Duration::from_millis(600);
-/// The second tap of a double must come this soon after the first.
+/// the second tap of a double must come this soon after the first.
 const DOUBLE_GAP: Duration = Duration::from_millis(450);
 
 const SHIFT: u32 = 0x10;
@@ -29,7 +29,7 @@ const CONTROL: u32 = 0x11;
 const ALT: u32 = 0x12;
 const WIN: u32 = 0x5B;
 
-/// Left and right modifiers are one key here.
+/// left and right modifiers are one key here.
 fn normalize(vk: u32) -> u32 {
     match vk {
         0xA0 | 0xA1 => SHIFT,
@@ -44,18 +44,18 @@ pub fn is_modifier(vk: u32) -> bool {
     matches!(normalize(vk), SHIFT | CONTROL | ALT | WIN)
 }
 
-/// Whether a shortcut needs the hook: a modifier alone, or a double press.
+/// whether a shortcut needs the hook: a modifier alone, or a double press.
 pub fn wants_hook(hotkey: &Hotkey) -> bool {
     !hotkey.is_none() && (hotkey.double || is_modifier(hotkey.key))
 }
 
-/// Taps of one key, once or twice in a row.
+/// taps of one key, once or twice in a row.
 #[derive(Debug)]
 pub struct Detector {
     key: u32,
     double: bool,
     down_at: Option<Instant>,
-    /// Another key went down while this one was held.
+    /// another key went down while this one was held.
     dirty: bool,
     first_tap: Option<Instant>,
 }
@@ -71,18 +71,18 @@ impl Detector {
         }
     }
 
-    /// A key went down or up: true when the shortcut is complete.
+    /// a key went down or up: true when the shortcut is complete.
     pub fn step(&mut self, vk: u32, down: bool, now: Instant) -> bool {
         if normalize(vk) != self.key {
             if down {
-                // Ctrl+C is not a tap of Ctrl, and breaks a double.
+                // ctrl+c is not a tap of ctrl, and breaks a double.
                 self.dirty |= self.down_at.is_some();
                 self.first_tap = None;
             }
             return false;
         }
         if down {
-            // Held, the key repeats: only its first press counts.
+            // held, the key repeats: only its first press counts.
             if self.down_at.is_none() {
                 self.down_at = Some(now);
                 self.dirty = false;
@@ -116,9 +116,9 @@ static HOOK: AtomicIsize = AtomicIsize::new(0);
 
 unsafe extern "system" fn keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 {
-        // SAFETY: for a low-level keyboard hook, lparam points to a KBDLLHOOKSTRUCT.
+        // SAFETY: for a low-level keyboard hook, lparam points to a kbdllhookstruct.
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        // Keys sent by programs are not the user's.
+        // keys sent by programs are not the user's.
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             let fire = DETECTOR
@@ -135,8 +135,8 @@ unsafe extern "system" fn keyboard(code: i32, wparam: WPARAM, lparam: LPARAM) ->
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
-/// Watches `hotkey`'s key (or nothing). Called on the shortcut thread, whose
-/// message loop the hook's calls go through. False when Windows refuses.
+/// watches `hotkey`'s key (or nothing). called on the shortcut thread, whose
+/// message loop the hook's calls go through. false when windows refuses.
 pub fn watch(hotkey: Option<&Hotkey>) -> bool {
     *DETECTOR.lock().unwrap_or_else(|e| e.into_inner()) =
         hotkey.map(|h| Detector::new(h.key, h.double));

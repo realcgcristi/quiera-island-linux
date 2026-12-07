@@ -1,4 +1,4 @@
-/* The guides (scripts/guide-pages.mjs writes them): the site's colours, a small search script on the index. */
+/* the guides (scripts/guide-pages.mjs writes them): the site's colours, a small search script on the index. */
 :root {
   --bg: #1c1c1e;
   --surface: #262628;
@@ -61,7 +61,6 @@ a {
   cursor: url("/cursor2.png") 7 1, pointer;
 }
 
-/* ------------------------------------------------------------ Top bar, footer */
 .top {
   display: flex;
   align-items: center;
@@ -145,7 +144,6 @@ footer a:hover {
   color: var(--text);
 }
 
-/* ------------------------------------------------------------ Shared pieces */
 .crumbs {
   display: flex;
   flex-wrap: wrap;
@@ -225,7 +223,7 @@ h1 {
   color: var(--text-3);
 }
 
-/* Cards: a guide's family, title, description and reading time. */
+/* cards: a guide's family, title, description and reading time. */
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -289,7 +287,7 @@ h1 {
   overflow: hidden;
 }
 
-/* In a family's own section, the family goes without saying. */
+/* in a family's own section, the family goes without saying. */
 .family .card-kind {
   display: none;
 }
@@ -347,7 +345,6 @@ h1 {
   opacity: 0.88;
 }
 
-/* ------------------------------------------------------------ The index */
 .hero {
   padding: 28px 0 8px;
 }
@@ -453,7 +450,6 @@ h1 {
   color: var(--text-2);
 }
 
-/* ------------------------------------------------------------ A guide */
 .guide {
   display: grid;
   grid-template-columns: minmax(0, 720px);
@@ -615,7 +611,7 @@ h1 {
   overflow-wrap: normal;
 }
 
-/* Numbered steps, each in a circle. */
+/* numbered steps, each in a circle. */
 ol.steps {
   margin: 16px 0;
   padding: 0;
@@ -667,7 +663,7 @@ ol.steps li::before {
     font-size: 17px;
   }
 
-  /* The families on one line that scrolls, instead of a screenful of chips. */
+  /* the families on one line that scrolls, instead of a screenful of chips. */
   .chips {
     flex-wrap: nowrap;
     overflow-x: auto;

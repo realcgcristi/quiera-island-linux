@@ -1,11 +1,10 @@
-/* The calendar's colour: Apple's blue. */
+/* the calendar's colour: apple's blue. */
 .cal-activity,
 .cal-peek,
 .cal-panel {
   --cal: #0a84ff;
 }
 
-/* ---- Closed island ---- */
 
 .cal-activity {
   box-sizing: border-box;
@@ -35,7 +34,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Peek ---- */
 
 .cal-peek {
   box-sizing: border-box;
@@ -78,7 +76,6 @@
   color: var(--cal);
 }
 
-/* ---- Join ---- */
 
 .cal-join {
   flex: none;
@@ -107,7 +104,6 @@
   border-radius: 15px;
 }
 
-/* ---- Agenda ---- */
 
 .cal-panel {
   box-sizing: border-box;

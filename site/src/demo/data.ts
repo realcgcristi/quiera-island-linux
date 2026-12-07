@@ -1,6 +1,6 @@
 /**
- * What the demo island shows. Songs, lyrics, people, meetings and files are
- * all invented: the page shows how Quiera looks, not anyone's content.
+ * what the demo island shows. songs, lyrics, people, meetings and files are
+ * all invented: the page shows how quiera looks, not anyone's content.
  */
 import type { Lang } from "../i18n";
 
@@ -13,14 +13,14 @@ export interface LyricLine {
 export interface Track {
   title: string;
   artist: string;
-  /** The app playing it: the player switches between them (its dots). */
+  /** the app playing it: the player switches between them (its dots). */
   app: string;
   durationMs: number;
   cover: string;
   lyrics: LyricLine[] | null;
 }
 
-/** Lines repeated over the whole song, one every `every` ms. */
+/** lines repeated over the whole song, one every `every` ms. */
 function lyrics(lines: string[], durationMs: number, every: number): LyricLine[] {
   const out: LyricLine[] = [{ start: 0, end: every, words: ["♪"] }];
   for (let i = 1; i * every < durationMs; i++) {
@@ -33,7 +33,7 @@ const NEON = "radial-gradient(circle at 30% 25%, #ffb36b 0, transparent 45%), ra
 const MIDNIGHT = "radial-gradient(circle at 70% 30%, #9be7ff 0, transparent 40%), linear-gradient(160deg, #0f2027, #203a43 50%, #2c7da0)";
 const BLUE = "radial-gradient(circle at 30% 70%, #4facfe 0, transparent 50%), linear-gradient(200deg, #00c6fb, #005bea)";
 
-/** Three sources playing at once, as in the app: music, a video, a film. */
+/** three sources playing at once, as in the app: music, a video, a film. */
 export function tracks(lang: Lang): Track[] {
   return lang === "fr"
     ? [
@@ -263,7 +263,7 @@ export const initialClips = (lang: Lang) =>
         makeClip("Thanks for the feedback, I'll fix it tonight!", 15),
       ];
 
-/** A desktop file the visitor can drag onto the island. */
+/** a desktop file the visitor can drag onto the island. */
 export interface DesktopFile {
   name: string;
   size: number;
@@ -283,16 +283,16 @@ export const desktopFiles = (lang: Lang): DesktopFile[] =>
         { name: "summer-playlist.mp3", size: 6_200_000, kind: "music" },
       ];
 
-/** A meeting or an event of the demo's calendar, minutes from now. */
+/** a meeting or an event of the demo's calendar, minutes from now. */
 export interface DemoEvent {
   id: string;
   title: string;
-  /** Minutes from now; whole days for "allDay". */
+  /** minutes from now; whole days for "allday". */
   inMinutes: number;
   lengthMinutes: number;
   service: "Meet" | "Teams" | "Zoom" | null;
   location: string;
-  /** Days from today (0 today, 1 tomorrow). */
+  /** days from today (0 today, 1 tomorrow). */
   day: number;
 }
 
@@ -310,7 +310,7 @@ export const demoEvents = (lang: Lang): DemoEvent[] =>
       ];
 
 /**
- * A real QR code, made by Quiera's own code (src-tauri/src/share.rs): in the
+ * a real qr code, made by quiera's own code (src-tauri/src/share.rs): in the
  * demo, sending to the phone shows it, and it opens this site.
  */
 export const SITE_QR = {

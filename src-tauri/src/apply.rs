@@ -1,4 +1,4 @@
-//! Applies settings as they change, and at start. What modules read on
+//! applies settings as they change, and at start. what modules read on
 //! each use (peek kinds, lyrics source…) needs nothing here: they ask
 //! `settings::get()` when it matters.
 
@@ -7,9 +7,9 @@ use tauri::{AppHandle, Manager};
 use crate::settings::{self, Settings};
 use crate::{clipboard, files, island, launcher, notifications, platform, shelf};
 
-/// What only needs doing once settings are loaded.
+/// what only needs doing once settings are loaded.
 pub fn at_start(app: &AppHandle) {
-    // The path may have moved (an update, another folder): written again.
+    // the path may have moved (an update, another folder): written again.
     if settings::get().general.start_with_windows
         && let Err(e) = platform::set_autostart(true)
     {

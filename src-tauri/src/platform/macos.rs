@@ -1,4 +1,4 @@
-//! macOS: not implemented yet. Compiled in CI so portable code stays portable.
+//! macos: not implemented yet. compiled in ci so portable code stays portable.
 
 use tauri::WebviewWindow;
 
@@ -121,7 +121,7 @@ pub fn lower_thread_priority() {}
 
 pub fn install_crash_logger() {}
 
-/// For now, the home folder only.
+/// for now, the home folder only.
 pub fn fixed_drives() -> Vec<std::path::PathBuf> {
     std::env::var_os("HOME")
         .map(std::path::PathBuf::from)
@@ -137,7 +137,7 @@ pub fn list_apps() -> Vec<crate::launcher::LaunchApp> {
     Vec::new()
 }
 
-/// Not implemented yet: a short pause instead of a real wait.
+/// not implemented yet: a short pause instead of a real wait.
 pub fn wait_for_process_exit(_pid: u32, _timeout: std::time::Duration) {
     std::thread::sleep(std::time::Duration::from_secs(1));
 }
@@ -164,7 +164,7 @@ pub fn lan_addresses() -> Vec<std::net::Ipv4Addr> {
     Vec::new()
 }
 
-/// Whether the system shows itself in French (from LANG / LC_ALL).
+/// whether the system shows itself in french (from lang / LC_ALL).
 pub fn system_prefers_french() -> bool {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
@@ -174,7 +174,7 @@ pub fn system_prefers_french() -> bool {
 
 pub fn allow_island_camera(_window: &WebviewWindow) {}
 
-/// No agents' channel on this platform yet: nothing is received.
+/// no agents' channel on this platform yet: nothing is received.
 pub fn serve_agent_pipe(
     _handler: impl Fn(String, &dyn Fn() -> bool) -> Option<String> + Send + Sync + 'static,
 ) {

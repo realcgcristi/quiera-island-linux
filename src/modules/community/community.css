@@ -1,0 +1,130 @@
+.community {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-width: 0;
+  padding: 9px 18px 15px;
+  color: #f5f5f7;
+}
+
+.community-head, .community-actions, .community-form, .community-footer, .world-compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.community-head, .community-footer { justify-content: space-between; }
+.community-head h2 { overflow: hidden; margin: 0; font-size: 19px; font-weight: 680; letter-spacing: -.36px; text-overflow: ellipsis; white-space: nowrap; }
+.community-actions { flex: 0 0 auto; }
+
+.community-button, .community-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-height: 27px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff14;
+  color: #f1f1f5;
+  font: 600 11px var(--font-ui);
+  cursor: pointer;
+}
+.community-icon-button { width: 28px; padding: 0; background: transparent; color: #b6b6bd; }
+.community-button:hover:not(:disabled), .community-icon-button:hover { background: #ffffff25; color: white; }
+.community-button:disabled { opacity: .55; cursor: default; }
+
+.community-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #ffffff13;
+  border-radius: 8px;
+  background: #ffffff0f;
+  color: inherit;
+  font: 500 12px var(--font-ui);
+}
+.community-input:focus, .note-title:focus, .note-editor textarea:focus { outline: 1px solid #aebafa8a; outline-offset: -1px; }
+.community-input::placeholder, .note-title::placeholder, .note-editor textarea::placeholder { color: #95959e; }
+.community-list { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff32 transparent; }
+.community > .community-list { flex: 1; }
+.community-status { margin: 10px 0; color: #a4a4ab; font-size: 12px; text-align: center; }
+.community-footer { min-height: 13px; color: #9696a0; font-size: 10px; }
+.community-footer button { padding: 0; border: 0; background: transparent; color: #aabcf2; font: inherit; cursor: pointer; }
+.community-footer button:hover { color: white; }
+
+.community-result {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff0e;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.community-result:hover { background: #ffffff1b; }
+.community-result strong, .community-result small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-result strong { font-size: 12px; }
+.community-result small { color: #a3a3ad; font-size: 11px; }
+
+.world-grid { display: grid; align-content: start; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.world-card { position: relative; display: grid; gap: 3px; min-width: 0; padding: 9px; border-radius: 11px; border: 1px solid #ffffff12; background: #212440; }
+.world-card[data-night="true"] { background: #181824; }
+.world-card strong { color: #fff; font: 500 25px/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.7px; }
+.world-name { margin-right: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 650; }
+.world-card small { overflow: hidden; color: #b8bdd1; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.world-remove { position: absolute; top: 4px; right: 3px; min-height: 17px; width: 17px; }
+.world-compare { color: #b5b5c3; font-size: 11px; justify-content: space-between; }
+.world-compare input { width: 100%; min-width: 60px; accent-color: #b4b2ff; }
+.world-compare > span, .world-compare button { white-space: nowrap; }
+
+.weather-current { display: grid; grid-template-columns: 52px auto 1fr auto; align-items: center; gap: 9px; padding: 10px; border-radius: 14px; background: linear-gradient(110deg,#223653,#15233f); }
+.weather-current > strong { font: 500 38px/1 var(--font-display); letter-spacing: -1.5px; }
+.weather-current > div { display: grid; gap: 3px; }
+.weather-current > div > span { font-size: 12px; font-weight: 650; }
+.weather-current small { color: #c3d3ee; font-size: 10px; }
+.weather-details { text-align: right; }
+.weather-days { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 5px; min-height: 0; }
+.weather-day { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 0; padding: 5px 2px; border-radius: 9px; background: #ffffff0e; font-size: 11px; white-space: nowrap; }
+.weather-day .forecast-glyph { width: 26px; height: 26px; }
+.weather-day small { color: #92a4bc; font-size: 10px; }
+
+.download-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; border-radius: 10px; background: #ffffff0c; }
+.download-row:hover { background: #ffffff16; }
+.download-item { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 5px 0 5px 7px; border: 0; background: transparent; color: inherit; text-align: left; cursor: grab; }
+.download-item:active { cursor: grabbing; }
+.download-icon { display: grid; flex: 0 0 auto; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #92b7ff21; color: #b6ccff; }
+.download-copy { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.download-copy strong, .download-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.download-copy strong { font-size: 12px; }
+.download-copy small, .download-item time { color: #a4a4ad; font-size: 10px; }
+.download-item time, .download-grip { flex: 0 0 auto; }
+.download-grip { color: #9999a4; }
+.download-reveal { margin-right: 3px; }
+
+.notes-body { display: grid; flex: 1; grid-template-columns: 145px minmax(0,1fr); gap: 9px; min-height: 0; }
+.notes-list { display: flex; flex-direction: column; gap: 5px; min-height: 0; min-width: 0; }
+.note-item { position: relative; display: grid; gap: 3px; width: 100%; margin-bottom: 4px; padding: 7px 22px 7px 8px; border: 0; border-radius: 8px; background: #ffffff0c; color: inherit; text-align: left; cursor: pointer; }
+.note-item[aria-pressed="true"], .note-item:hover { background: #ffce6b21; }
+.note-item strong, .note-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-item strong { font-size: 12px; }
+.note-item small { color: #a9a9b0; font-size: 10px; }
+.note-item svg { position: absolute; top: 7px; right: 5px; color: #f5d17b; }
+.note-editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 7px; border: 1px solid #ffffff14; border-radius: 11px; background: #ffffff0b; }
+.note-editor--empty { align-items: center; justify-content: center; gap: 7px; color: #a5a5ad; font-size: 11px; }
+.note-toolbar { display: flex; align-items: center; gap: 2px; }
+.note-title, .note-editor textarea { width: 100%; min-width: 0; padding: 5px; border: 0; border-radius: 5px; background: transparent; color: inherit; user-select: text; }
+.note-title { font: 650 14px var(--font-ui); }
+.note-editor textarea { box-sizing: border-box; flex: 1; min-height: 60px; font: 400 12px/1.55 var(--font-ui); resize: none; }
+.note-pin[aria-pressed="true"] { color: #ffce6b; }

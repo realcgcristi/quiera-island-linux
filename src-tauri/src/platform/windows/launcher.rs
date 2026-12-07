@@ -1,9 +1,9 @@
-//! The launcher on Windows: its global shortcut (and the island's, held by
+//! the launcher on windows: its global shortcut (and the island's, held by
 //! the same thread), the apps it can open, and handing the keyboard to the
 //! island and back.
 //!
-//! Apps come from the shell's Applications folder (`shell:AppsFolder`):
-//! what the Start menu lists, Store and classic apps alike, each with the id
+//! apps come from the shell's applications folder (`shell:AppsFolder`):
+//! what the start menu lists, store and classic apps alike, each with the id
 //! that opens it.
 
 use std::ffi::c_void;
@@ -33,14 +33,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::launcher::LaunchApp;
 use crate::settings::{Hotkey, Shortcut};
 
-/// The shortcuts' ids on their thread.
+/// the shortcuts' ids on their thread.
 const LAUNCHER_KEY: i32 = 1;
 const ISLAND_KEY: i32 = 2;
 
-/// What the island's shortcut does.
+/// what the island's shortcut does.
 static ISLAND_HANDLER: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
 
-/// The keys of a recorded shortcut; None when there is none.
+/// the keys of a recorded shortcut; none when there is none.
 fn hotkey_keys(hotkey: &Hotkey) -> Option<(HOT_KEY_MODIFIERS, u32)> {
     if hotkey.is_none() {
         return None;
@@ -59,7 +59,7 @@ fn hotkey_keys(hotkey: &Hotkey) -> Option<(HOT_KEY_MODIFIERS, u32)> {
     Some((HOT_KEY_MODIFIERS(modifiers), hotkey.key))
 }
 
-/// The keys of each shortcut.
+/// the keys of each shortcut.
 fn keys(shortcut: Shortcut) -> (HOT_KEY_MODIFIERS, u32) {
     let space = u32::from(VK_SPACE.0);
     match shortcut {
@@ -70,30 +70,30 @@ fn keys(shortcut: Shortcut) -> (HOT_KEY_MODIFIERS, u32) {
     }
 }
 
-/// A change for the shortcut's thread, and where to answer whether Windows
+/// a change for the shortcut's thread, and where to answer whether windows
 /// accepted it.
 enum Change {
-    /// The keys a shortcut (its id) holds; None: none.
+    /// the keys a shortcut (its id) holds; none: none.
     Keys(i32, Option<(HOT_KEY_MODIFIERS, u32)>),
-    /// The island's shortcut when Windows cannot hold it (a modifier alone,
-    /// a double press): its key watched by a hook; None: none.
+    /// the island's shortcut when windows cannot hold it (a modifier alone,
+    /// a double press): its key watched by a hook; none: none.
     Watch(Option<Hotkey>),
 }
 
 type Request = (Change, Sender<bool>);
 
-/// The island's shortcut was used (pressed, or tapped as chosen).
+/// the island's shortcut was used (pressed, or tapped as chosen).
 pub(super) fn fire_island() {
     if let Some(island) = ISLAND_HANDLER.get() {
         island();
     }
 }
 
-/// The shortcut thread: its request channel and its id, to wake it.
+/// the shortcut thread: its request channel and its id, to wake it.
 static THREAD: Mutex<Option<(Sender<Request>, u32)>> = Mutex::new(None);
 
-/// Starts the thread that holds the launcher's shortcut; `handler` runs on
-/// each press. It holds none until `set_launcher_hotkey` says which.
+/// starts the thread that holds the launcher's shortcut; `handler` runs on
+/// each press. it holds none until `set_launcher_hotkey` says which.
 pub fn start_launcher_hotkey(handler: impl Fn() + Send + 'static) {
     let (ready_tx, ready_rx) = mpsc::channel();
     let spawned = std::thread::Builder::new()
@@ -103,7 +103,7 @@ pub fn start_launcher_hotkey(handler: impl Fn() + Send + 'static) {
             // SAFETY: a thread hotkey (no window): WM_HOTKEY and the wake-up
             // message come to this thread's queue, read by the loop below.
             unsafe {
-                // Creates the queue before anyone posts to it.
+                // creates the queue before anyone posts to it.
                 let mut msg = MSG::default();
                 let _ = PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE);
                 *THREAD.lock().unwrap_or_else(|e| e.into_inner()) =
@@ -140,17 +140,17 @@ pub fn start_launcher_hotkey(handler: impl Fn() + Send + 'static) {
     let _ = ready_rx.recv_timeout(Duration::from_secs(2));
 }
 
-/// Holds `shortcut` (or none). False when another app already holds it.
+/// holds `shortcut` (or none). false when another app already holds it.
 pub fn set_launcher_hotkey(shortcut: Option<Shortcut>) -> bool {
     request(Change::Keys(LAUNCHER_KEY, shortcut.map(keys)))
 }
 
-/// What the island's shortcut does (once, at start).
+/// what the island's shortcut does (once, at start).
 pub fn on_island_hotkey(handler: impl Fn() + Send + Sync + 'static) {
     let _ = ISLAND_HANDLER.set(Box::new(handler));
 }
 
-/// Holds the island's shortcut (none when there is none). False when
+/// holds the island's shortcut (none when there is none). false when
 /// another app already holds it.
 pub fn set_island_hotkey(hotkey: &Hotkey) -> bool {
     if super::key_tap::wants_hook(hotkey) {
@@ -179,11 +179,11 @@ fn request(change: Change) -> bool {
         .unwrap_or(false)
 }
 
-/// The window that had the keyboard before the launcher took it.
+/// the window that had the keyboard before the launcher took it.
 static PREVIOUS: AtomicIsize = AtomicIsize::new(0);
 
-/// Gives the keyboard to the island, remembering who had it.
-/// Called on the shortcut's own thread: Windows lets the process that just
+/// gives the keyboard to the island, remembering who had it.
+/// called on the shortcut's own thread: windows lets the process that just
 /// received the key take the foreground, so it is done right away.
 pub fn focus_island(window: &WebviewWindow) {
     // SAFETY: foreground queries and a request for our own window.
@@ -194,20 +194,20 @@ pub fn focus_island(window: &WebviewWindow) {
             let _ = SetForegroundWindow(island);
         }
     }
-    // Then the web view inside it gets the keyboard.
+    // then the web view inside it gets the keyboard.
     if let Err(e) = window.set_focus() {
         log::warn!("could not focus the launcher: {e}");
     }
 }
 
-/// Whether the island has the keyboard.
+/// whether the island has the keyboard.
 pub fn island_has_focus() -> bool {
     // SAFETY: a read-only query.
     let foreground = unsafe { GetForegroundWindow() };
     super::island::island_hwnd().is_some_and(|island| island == foreground)
 }
 
-/// Hands the keyboard back to the window that had it.
+/// hands the keyboard back to the window that had it.
 pub fn restore_focus() {
     let previous = PREVIOUS.swap(0, Ordering::Relaxed);
     if previous == 0 {
@@ -232,10 +232,10 @@ fn display_name(item: &IShellItem, kind: SIGDN) -> Option<String> {
     }
 }
 
-/// The fixed drives (C:\, D:\…): what the file index walks. Removable,
+/// the fixed drives (c:\, d:\…): what the file index walks. removable,
 /// network and optical drives are left out.
 pub fn fixed_drives() -> Vec<std::path::PathBuf> {
-    // `DRIVE_FIXED`, as GetDriveTypeW reports it.
+    // `DRIVE_FIXED`, as getdrivetypew reports it.
     const DRIVE_FIXED: u32 = 3;
     // SAFETY: plain queries on drive letters.
     let mask = unsafe { GetLogicalDrives() };
@@ -251,11 +251,11 @@ pub fn fixed_drives() -> Vec<std::path::PathBuf> {
         .collect()
 }
 
-/// Every app of the Applications folder, with the id that opens it.
+/// every app of the applications folder, with the id that opens it.
 pub fn list_apps() -> Vec<LaunchApp> {
-    // The shell wants a single-threaded apartment: a thread of its own.
+    // the shell wants a single-threaded apartment: a thread of its own.
     std::thread::spawn(|| {
-        // SAFETY: COM for this short-lived thread; shell enumeration only.
+        // SAFETY: com for this short-lived thread; shell enumeration only.
         unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
             let Ok(folder) =

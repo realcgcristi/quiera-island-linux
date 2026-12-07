@@ -1,3 +1,4 @@
+import { LINUX } from "../../ipc/capabilities";
 import { useEffect, useState } from "react";
 import * as shelf from "../../ipc/shelf";
 import type { PhoneLink, ShelfItem } from "../../ipc/shelf";
@@ -8,20 +9,20 @@ import { useT } from "../../i18n";
 type State = { link: PhoneLink; until: number } | { error: string } | null;
 
 /**
- * Sending files to a phone: a QR code its camera opens (same network, link
- * valid ten minutes), or Windows' Share panel.
+ * sending files to a phone: a qr code its camera opens (same network, link
+ * valid ten minutes), or windows' share panel.
  */
 export function PhoneShare({ items, onBack }: { items: ShelfItem[]; onBack(): void }) {
   const t = useT().phone;
   const [state, setState] = useState<State>(null);
   const [now, setNow] = useState(() => Date.now());
   const [shareError, setShareError] = useState<string | null>(null);
-  // Bumped by "Nouveau code".
+  // bumped by "nouveau code".
   const [attempt, setAttempt] = useState(0);
   const ids = items.map((i) => i.id);
   const key = ids.join(",");
 
-  // A link for these files, ended as soon as it leaves the screen (back, the
+  // a link for these files, ended as soon as it leaves the screen (back, the
   // files changed, a new code): an old code must not keep serving them.
   useEffect(() => {
     let alive = true;
@@ -79,7 +80,7 @@ export function PhoneShare({ items, onBack }: { items: ShelfItem[]; onBack(): vo
             <button className="phone-btn phone-btn--main" onClick={() => setAttempt((n) => n + 1)}>
               {t.newCode}
             </button>
-          ) : (
+          ) : !LINUX && (
             <button
               className="phone-btn"
               onClick={() => {

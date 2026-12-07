@@ -1,5 +1,5 @@
 /**
- * The island's newer views, rebuilt for the page from the app's
+ * the island's newer views, rebuilt for the page from the app's
  * (src/modules/timer, calendar, mirror, media): same sizes, same looks.
  */
 import { useEffect, useRef } from "react";
@@ -7,7 +7,6 @@ import { useTr } from "../i18n";
 import type { DemoEvent } from "./data";
 import type { Size } from "./views";
 
-/* ---------------------------------------------------------------- Timer */
 
 export const TIMER_ACTIVITY: Size = [156, 34, 17];
 export const timerPanelSize = (running: boolean): Size => (running ? [380, 92, 28] : [380, 124, 28]);
@@ -92,7 +91,7 @@ const RepeatGlyph = () => (
   </svg>
 );
 
-/** The timer's tab while one runs: two round buttons and the countdown, as on iPhone. */
+/** the timer's tab while one runs: two round buttons and the countdown, as on iphone. */
 export function TimerLive({
   left,
   phase,
@@ -134,7 +133,7 @@ export function TimerLive({
 
 const ROW = 30;
 
-/** A wheel of numbers: one notch of the mouse wheel, or a click, moves it. */
+/** a wheel of numbers: one notch of the mouse wheel, or a click, moves it. */
 function Wheel({ value, max, unit, onChange }: { value: number; max: number; unit: string; onChange(v: number): void }) {
   const ref = useRef<HTMLDivElement>(null);
   const latest = useRef(value);
@@ -170,7 +169,7 @@ function Wheel({ value, max, unit, onChange }: { value: number; max: number; uni
   );
 }
 
-/** No timer yet: the wheels, and Start. */
+/** no timer yet: the wheels, and start. */
 export function TimerPicker({
   value,
   onChange,
@@ -205,7 +204,6 @@ export function TimerPicker({
   );
 }
 
-/* ---------------------------------------------------------------- Calendar */
 
 export const CALENDAR_ACTIVITY: Size = [250, 34, 17];
 export const CALENDAR_PEEK: Size = [380, 52, 24];
@@ -298,7 +296,6 @@ export function CalendarPanel({ events, locale, live, onJoin }: { events: DemoEv
   );
 }
 
-/* ---------------------------------------------------------------- Mirror */
 
 export const MIRROR_SIZE: Size = [372, 222, 28];
 
@@ -311,7 +308,7 @@ export function MirrorIcon({ size = 18 }: { size?: number }) {
 }
 
 /**
- * The mirror: in the app, the webcam. Here, a drawn stand-in: the page never
+ * the mirror: in the app, the webcam. here, a drawn stand-in: the page never
  * asks for the camera.
  */
 export function MirrorView() {
@@ -330,9 +327,8 @@ export function MirrorView() {
   );
 }
 
-/* ---------------------------------------------------------------- Audio sources */
 
-/** Dots for the apps playing, as an iPhone's page dots: the one shown is a bar. */
+/** dots for the apps playing, as an iphone's page dots: the one shown is a bar. */
 export function SourceDots({
   sources,
   active,
@@ -367,7 +363,6 @@ export function SourceDots({
   );
 }
 
-/* ---------------------------------------------------------------- AI agents */
 
 export const AGENTS_ACTIVITY: Size = [320, 34, 17];
 export const AGENTS_PEEK: Size = [380, 52, 24];
@@ -376,12 +371,12 @@ export const agentsPanelSize = (rows: number): Size => [420, 20 + Math.max(1, ro
 
 export type AgentState = "working" | "waiting" | "done";
 
-/** A demo session: what Claude does in which project. */
+/** a demo session: what claude does in which project. */
 export interface DemoAgent {
   id: string;
   project: string;
   state: AgentState;
-  /** "Modifie auth.ts", or what it asks. */
+  /** "modifie auth.ts", or what it asks. */
   doing: string;
   minutes: number;
 }
@@ -415,7 +410,7 @@ export function AgentsActivity({ agent }: { agent: DemoAgent }) {
   );
 }
 
-/** A permission asked while its user was away: the command, and three answers. */
+/** a permission asked while its user was away: the command, and three answers. */
 export function AgentsRequest({ agent, command, onAnswer }: { agent: DemoAgent; command: string; onAnswer(answer: "allow" | "deny" | "terminal"): void }) {
   const tr = useTr();
   const answer = (a: "allow" | "deny" | "terminal") => (e: React.MouseEvent) => {

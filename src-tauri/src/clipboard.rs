@@ -1,5 +1,5 @@
-//! Clipboard history: what was copied during this session, shown in the
-//! island's Clipboard tab. Kept in memory only, never written to disk, and
+//! clipboard history: what was copied during this session, shown in the
+//! island's clipboard tab. kept in memory only, never written to disk, and
 //! never logged.
 
 use std::collections::hash_map::DefaultHasher;
@@ -18,17 +18,17 @@ use crate::{platform, protocol};
 pub const CHANGED_EVENT: &str = "clipboard://changed";
 pub const CLIP_SCHEME: &str = "quiera-clip";
 
-/// Unpinned items kept; pinned ones do not count.
+/// unpinned items kept; pinned ones do not count.
 const MAX_ITEMS: usize = 30;
-/// Unpinned images kept: they weigh much more than text.
+/// unpinned images kept: they weigh much more than text.
 const MAX_IMAGES: usize = 10;
-/// Larger copies (a whole log file…) are not kept.
+/// larger copies (a whole log file…) are not kept.
 const MAX_TEXT_BYTES: usize = 1_000_000;
 const PREVIEW_CHARS: usize = 300;
 const PEEK_CHARS: usize = 60;
 const THUMB_SIZE: u32 = 160;
 
-/// What the platform reads from the clipboard, or writes back.
+/// what the platform reads from the clipboard, or writes back.
 pub enum ClipContent {
     Text(String),
     Image(Rgba),
@@ -42,20 +42,20 @@ pub enum ClipKind {
     Image,
 }
 
-/// Mirrors `ClipItem` in `src/ipc/clipboard.ts`.
+/// mirrors `ClipItem` in `src/ipc/clipboard.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClipItem {
     pub id: u32,
     pub kind: ClipKind,
-    /// Text on one line, the link, or the image's size.
+    /// text on one line, the link, or the image's size.
     pub preview: String,
-    /// The site, for links.
+    /// the site, for links.
     pub host: Option<String>,
-    /// Thumbnail URL, for images.
+    /// thumbnail url, for images.
     pub thumbnail: Option<String>,
     pub pinned: bool,
-    /// Unix ms of the last copy.
+    /// unix ms of the last copy.
     pub copied_at: u64,
 }
 
@@ -66,7 +66,7 @@ enum Data {
 
 struct Entry {
     item: ClipItem,
-    /// Same content, same key: copying it again moves it up instead of
+    /// same content, same key: copying it again moves it up instead of
     /// adding a twin.
     key: u64,
     data: Data,
@@ -79,7 +79,7 @@ struct History {
 }
 
 impl History {
-    /// Adds a copy at the top, or moves its twin there. Returns its id.
+    /// adds a copy at the top, or moves its twin there. returns its id.
     fn add(&mut self, key: u64, mut item: ClipItem, data: Data) -> u32 {
         if let Some(pos) = self.entries.iter().position(|e| e.key == key) {
             let mut entry = self.entries.remove(pos);
@@ -95,7 +95,7 @@ impl History {
         self.next_id
     }
 
-    /// Drops the oldest unpinned images, then the oldest unpinned items.
+    /// drops the oldest unpinned images, then the oldest unpinned items.
     fn trim(&mut self) {
         let mut images = 0;
         let mut items = 0;
@@ -130,7 +130,7 @@ impl History {
         self.entries.retain(|e| e.item.id != id);
     }
 
-    /// Empties the history, except what is pinned.
+    /// empties the history, except what is pinned.
     fn clear(&mut self) {
         self.entries.retain(|e| e.item.pinned);
     }
@@ -163,7 +163,7 @@ fn key_of(bytes: &[u8], extra: (u32, u32)) -> u64 {
     hasher.finish()
 }
 
-/// The text on one line, whitespace collapsed, cut at `max` characters.
+/// the text on one line, whitespace collapsed, cut at `max` characters.
 pub fn one_line(text: &str, max: usize) -> String {
     let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
     match collapsed.char_indices().nth(max) {
@@ -172,7 +172,7 @@ pub fn one_line(text: &str, max: usize) -> String {
     }
 }
 
-/// The site of a copied link ("github.com"), when the whole copy is one.
+/// the site of a copied link ("github.com"), when the whole copy is one.
 pub fn link_host(text: &str) -> Option<String> {
     let text = text.trim();
     let rest = text
@@ -186,7 +186,7 @@ pub fn link_host(text: &str) -> Option<String> {
     (!host.is_empty() && host.contains('.')).then(|| host.to_owned())
 }
 
-/// A smaller copy for the list, averaging the pixels it merges.
+/// a smaller copy for the list, averaging the pixels it merges.
 pub fn downscale(image: &Rgba, max: u32) -> Rgba {
     let scale = (image.width.max(image.height) as f32 / max as f32).max(1.0);
     let width = ((image.width as f32 / scale).round() as u32).max(1);
@@ -224,7 +224,7 @@ fn decode_png(bytes: &[u8]) -> Option<Rgba> {
         .ok()?;
     let mut pixels = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut pixels).ok()?;
-    // Quiera wrote it: straight 8-bit RGBA.
+    // quiera wrote it: straight 8-bit rgba.
     (info.color_type == png::ColorType::Rgba && info.bit_depth == png::BitDepth::Eight).then(|| {
         Rgba {
             width: info.width,
@@ -240,7 +240,7 @@ fn changed(app: &AppHandle) {
     }
 }
 
-/// Turns a copy into an item, its data and its key. None when it is not
+/// turns a copy into an item, its data and its key. none when it is not
 /// worth keeping.
 fn prepare(content: ClipContent, now: u64) -> Option<(u64, ClipItem, Data)> {
     let blank = |kind, preview, host, thumbnail| ClipItem {
@@ -270,7 +270,7 @@ fn prepare(content: ClipContent, now: u64) -> Option<(u64, ClipItem, Data)> {
             let png = encode_png(&image)?;
             let thumb = encode_png(&downscale(&image, THUMB_SIZE))?;
             let preview = format!("{} × {}", image.width, image.height);
-            // The URL needs the id: filled in below.
+            // the url needs the id: filled in below.
             Some((
                 key,
                 blank(ClipKind::Image, preview, None, Some(String::new())),
@@ -312,7 +312,7 @@ fn on_copy(app: &AppHandle, content: ClipContent) {
     }
 }
 
-/// Forgets the whole history, pinned items too.
+/// forgets the whole history, pinned items too.
 pub fn clear_all(app: &AppHandle) {
     history().entries.clear();
     changed(app);
@@ -328,9 +328,9 @@ pub fn clipboard_items() -> Vec<ClipItem> {
     history().items()
 }
 
-/// Puts an item back on the clipboard and moves it to the top.
+/// puts an item back on the clipboard and moves it to the top.
 #[tauri::command]
-pub fn clipboard_copy(app: AppHandle, id: u32) -> Result<(), String> {
+pub async fn clipboard_copy(app: AppHandle, id: u32) -> Result<(), String> {
     let content = {
         let history = history();
         let entry = history.get(id).ok_or("no such item")?;
@@ -365,7 +365,7 @@ pub fn clipboard_clear(app: AppHandle) {
     changed(&app);
 }
 
-/// Serves an image item's thumbnail: `/<id>-<version>`.
+/// serves an image item's thumbnail: `/<id>-<version>`.
 pub fn serve_thumbnail(path: &str) -> Response<Vec<u8>> {
     let id = path
         .trim_start_matches('/')
@@ -383,7 +383,7 @@ pub fn serve_thumbnail(path: &str) -> Response<Vec<u8>> {
             .body(png),
         None => Response::builder()
             .status(StatusCode::NOT_FOUND)
-            // Not cached by the web view: it may come later.
+            // not cached by the web view: it may come later.
             .header(header::CACHE_CONTROL, "no-store")
             .body(Vec::new()),
     };

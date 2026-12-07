@@ -1,5 +1,5 @@
-//! The launcher: a shortcut opens a search bar in the island to find and
-//! open apps (the page also computes and searches the web). The island takes
+//! the launcher: a shortcut opens a search bar in the island to find and
+//! open apps (the page also computes and searches the web). the island takes
 //! the keyboard while it is open and gives it back after.
 
 use std::collections::HashMap;
@@ -23,19 +23,19 @@ pub const OPEN_EVENT: &str = "launcher://open";
 pub const CLOSE_EVENT: &str = "launcher://close";
 pub const ICON_SCHEME: &str = "quiera-launch";
 const ICON_SIZE: u32 = 32;
-/// How long Windows gets to hand the island the keyboard.
+/// how long windows gets to hand the island the keyboard.
 const FOCUS_CHECK: Duration = Duration::from_millis(400);
-/// Apps are listed again after this long, to catch new installs.
+/// apps are listed again after this long, to catch new installs.
 const APPS_FRESH_FOR: Duration = Duration::from_secs(60);
 
-/// An app as the platform lists it.
+/// an app as the platform lists it.
 pub struct LaunchApp {
     pub name: String,
-    /// What opens it (an app user model id, or a path).
+    /// what opens it (an app user model id, or a path).
     pub id: String,
 }
 
-/// Mirrors `LauncherApp` in `src/ipc/launcher.ts`.
+/// mirrors `LauncherApp` in `src/ipc/launcher.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LauncherApp {
     pub key: String,
@@ -48,7 +48,7 @@ static SHORTCUT: Mutex<Option<Shortcut>> = Mutex::new(None);
 
 struct Apps {
     listed: Option<Instant>,
-    /// Ids by key, so the page never sends an id of its own.
+    /// ids by key, so the page never sends an id of its own.
     ids: HashMap<String, String>,
     items: Vec<LauncherApp>,
 }
@@ -68,7 +68,7 @@ fn key_of(id: &str) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// Uninstallers and the like sit in the Applications folder too: not apps
+/// uninstallers and the like sit in the applications folder too: not apps
 /// anyone means to open from a launcher.
 pub fn is_launchable(name: &str) -> bool {
     let lower = name.to_lowercase();
@@ -91,7 +91,7 @@ fn open(app: &AppHandle) {
     }
     let _ = app.emit(OPEN_EVENT, ());
     files::refresh_if_stale();
-    // Windows may refuse the keyboard (another app holds the foreground):
+    // windows may refuse the keyboard (another app holds the foreground):
     // a search bar nobody can type in would only sit there, so it closes.
     let app = app.clone();
     std::thread::spawn(move || {
@@ -125,7 +125,7 @@ pub fn start(app: &AppHandle) {
     apply_shortcut();
 }
 
-/// Holds the shortcut the settings ask for, or the first free one when
+/// holds the shortcut the settings ask for, or the first free one when
 /// another app holds it; none when the launcher is off.
 pub fn apply_shortcut() {
     let wanted = settings::get().launcher;
@@ -145,13 +145,13 @@ pub fn apply_shortcut() {
     *SHORTCUT.lock().unwrap_or_else(|e| e.into_inner()) = held;
 }
 
-/// The shortcut held now (it may differ from the one chosen, when taken).
+/// the shortcut held now (it may differ from the one chosen, when taken).
 #[tauri::command]
 pub fn launcher_shortcut() -> Option<Shortcut> {
     *SHORTCUT.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The apps to search, listed again when the list is old.
+/// the apps to search, listed again when the list is old.
 #[tauri::command]
 pub async fn launcher_apps() -> Vec<LauncherApp> {
     let fresh = APPS
@@ -187,7 +187,7 @@ pub async fn launcher_apps() -> Vec<LauncherApp> {
     APPS.lock().unwrap_or_else(|e| e.into_inner()).items.clone()
 }
 
-/// Opens an app; the launcher closes and the app takes the keyboard.
+/// opens an app; the launcher closes and the app takes the keyboard.
 #[tauri::command]
 pub fn launcher_launch(app: AppHandle, key: String) -> Result<(), String> {
     let id = APPS
@@ -202,10 +202,10 @@ pub fn launcher_launch(app: AppHandle, key: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Mirrors `FileResults` in `src/ipc/launcher.ts`.
+/// mirrors `FileResults` in `src/ipc/launcher.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FileResults {
-    /// False while the first walk of the drives runs.
+    /// false while the first walk of the drives runs.
     pub ready: bool,
     pub hits: Vec<files::FileHit>,
 }
@@ -218,7 +218,7 @@ pub async fn launcher_files(query: String, limit: usize) -> FileResults {
     }
 }
 
-/// Opens a file or folder, or shows it in Explorer with `reveal`.
+/// opens a file or folder, or shows it in explorer with `reveal`.
 #[tauri::command]
 pub fn launcher_open_file(
     app: AppHandle,
@@ -241,24 +241,24 @@ pub fn launcher_open_file(
     Ok(())
 }
 
-/// Opens the launcher from the island (the welcome's "Essayer").
+/// opens the launcher from the island (the welcome's "essayer").
 #[tauri::command]
 pub fn launcher_open(app: AppHandle) {
     open(&app);
 }
 
-/// Closes the launcher; `restore` gives the keyboard back to the window
+/// closes the launcher; `restore` gives the keyboard back to the window
 /// that had it (not when something else was just opened).
 #[tauri::command]
 pub fn launcher_close(app: AppHandle, restore: bool) {
     close(&app, restore);
 }
 
-/// Serves an app's icon (`/<key>`), read from the shell once per app.
+/// serves an app's icon (`/<key>`), read from the shell once per app.
 pub fn serve_icon(path: &str, responder: tauri::UriSchemeResponder) {
     let key = path.trim_start_matches('/').to_owned();
     std::thread::spawn(move || {
-        // A file: its icon or preview, from the shell (not kept here: the
+        // a file: its icon or preview, from the shell (not kept here: the
         // web view caches it).
         let file = key.strip_prefix('f').and_then(|rest| {
             let (generation, id) = rest.split_once('-')?;
@@ -294,7 +294,7 @@ fn png_response(png: Option<Vec<u8>>) -> Response<Vec<u8>> {
             .body(png),
         None => Response::builder()
             .status(StatusCode::NOT_FOUND)
-            // Not cached by the web view: it may come later.
+            // not cached by the web view: it may come later.
             .header(header::CACHE_CONTROL, "no-store")
             .body(Vec::new()),
     };

@@ -1,10 +1,10 @@
-//! A background thread that listens to the system for the island:
+//! a background thread that listens to the system for the island:
 //!
 //! - a hidden top-level window receives display changes, resume from sleep,
-//!   session unlock and Explorer restarts (broadcasts skip message-only
+//!   session unlock and explorer restarts (broadcasts skip message-only
 //!   windows, so it must be top-level);
-//! - WinEvent hooks follow the foreground window to detect fullscreen apps.
-//!   Location changes are only watched for the foreground app's process, so
+//! - winevent hooks follow the foreground window to detect fullscreen apps.
+//!   location changes are only watched for the foreground app's process, so
 //!   mouse movement elsewhere does not wake the thread.
 
 use std::cell::RefCell;
@@ -35,23 +35,23 @@ struct Watch {
     handler: Handler,
     window: HWND,
     taskbar_created: u32,
-    /// The fullscreen state last reported.
+    /// the fullscreen state last reported.
     fullscreen: Option<bool>,
-    /// A different state waiting to settle, its timer running.
+    /// a different state waiting to settle, its timer running.
     pending: Option<bool>,
     location_hook: Option<HWINEVENTHOOK>,
 }
 
-/// The timer that lets a fullscreen change settle before it is reported.
+/// the timer that lets a fullscreen change settle before it is reported.
 const SETTLE_TIMER: usize = 1;
-/// While a game loads or Alt+Tab runs, the foreground flips several times a
-/// second: reported at once, the island blinked in and out. A change is
+/// while a game loads or alt+tab runs, the foreground flips several times a
+/// second: reported at once, the island blinked in and out. a change is
 /// reported once it has lasted this long.
 const SETTLE_MS: u32 = 300;
 
 thread_local! {
-    // Everything below runs on the watcher thread: window procedure and
-    // out-of-context WinEvent callbacks are delivered to the thread that
+    // everything below runs on the watcher thread: window procedure and
+    // out-of-context winevent callbacks are delivered to the thread that
     // registered them.
     static WATCH: RefCell<Option<Watch>> = const { RefCell::new(None) };
 }
@@ -61,7 +61,7 @@ pub fn start_system_watch(handler: impl Fn(SystemEvent) + Send + 'static) {
     let spawned = std::thread::Builder::new()
         .name("quiera-system-events".into())
         .spawn(move || {
-            // SAFETY: Win32 window and hook setup on this thread, which then
+            // SAFETY: win32 window and hook setup on this thread, which then
             // runs their message loop until the process exits.
             if let Err(e) = unsafe { run(handler) } {
                 log::error!("system event watcher stopped: {e}");
@@ -143,8 +143,8 @@ fn emit(event: SystemEvent) {
     });
 }
 
-/// Re-checks fullscreen. A change is reported once it has held for
-/// `SETTLE_MS`, the very first state at once. Returns the state reported,
+/// re-checks fullscreen. a change is reported once it has held for
+/// `SETTLE_MS`, the very first state at once. returns the state reported,
 /// which is what the island follows.
 fn check_fullscreen() -> bool {
     let Some(island) = island_hwnd() else {
@@ -159,14 +159,14 @@ fn check_fullscreen() -> bool {
     match reported {
         None => report_fullscreen(now),
         Some(was) if was == now => {
-            // Back where it was: drop the pending change.
+            // back where it was: drop the pending change.
             if pending.is_some() {
                 set_pending(None);
                 // SAFETY: the watcher's own window, on this thread.
                 let _ = unsafe { KillTimer(Some(window), SETTLE_TIMER) };
             }
         }
-        // Armed once per change, not at every event: a window that keeps
+        // armed once per change, not at every event: a window that keeps
         // moving (a video player) must not hold the change back.
         Some(_) if pending != Some(now) => {
             set_pending(Some(now));
@@ -186,7 +186,7 @@ fn set_pending(state: Option<bool>) {
     });
 }
 
-/// The settle timer fired: reports the state if it still differs.
+/// the settle timer fired: reports the state if it still differs.
 fn settle_fullscreen(window: HWND) {
     // SAFETY: the watcher's own window, on this thread.
     let _ = unsafe { KillTimer(Some(window), SETTLE_TIMER) };
@@ -212,7 +212,7 @@ fn report_fullscreen(now: bool) {
     emit(SystemEvent::Fullscreen(now));
 }
 
-/// The foreground changed: watch the new app's window moves (F11 does not
+/// the foreground changed: watch the new app's window moves (f11 does not
 /// change the foreground), re-check fullscreen, and keep the island above
 /// other topmost windows unless it is stepping aside.
 fn follow_foreground() {

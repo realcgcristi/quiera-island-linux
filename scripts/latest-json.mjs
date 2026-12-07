@@ -1,5 +1,5 @@
-// The updater's manifest for a release (see .github/workflows/release.yml):
-// VERSION, SIGNATURE (the installer's .sig) and URL (the installer) come
+// the updater's manifest for a release (see .github/workflows/release.yml):
+// version, signature (the installer's .sig) and url (the installer) come
 // from the environment.
 const { VERSION, SIGNATURE, URL } = process.env;
 if (!VERSION || !SIGNATURE || !URL) {

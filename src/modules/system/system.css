@@ -45,7 +45,6 @@
   color: #32d74b;
 }
 
-/* ---- Battery ---- */
 
 .peek-battery {
   position: relative;
@@ -104,7 +103,6 @@
   paint-order: stroke;
 }
 
-/* ---- Audio device ---- */
 
 .peek-icon {
   display: grid;
@@ -161,7 +159,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Caps Lock ---- */
 
 .peek-key {
   display: grid;
@@ -186,7 +183,6 @@
   box-shadow: 0 0 8px rgba(50, 215, 75, 0.7);
 }
 
-/* ---- Volume ---- */
 
 .peek-bar {
   position: relative;
@@ -209,7 +205,6 @@
   text-align: right;
 }
 
-/* ---- Copied ---- */
 
 .peek-copied {
   display: grid;
@@ -252,7 +247,6 @@
   border-radius: 7px;
 }
 
-/* ---- Bluetooth battery low ---- */
 
 .peek-icon--low {
   color: #ff453a;

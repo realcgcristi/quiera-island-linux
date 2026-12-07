@@ -1,4 +1,3 @@
-/* ---- Pill ---- */
 
 .welcome-pill {
   box-sizing: border-box;
@@ -30,7 +29,6 @@
   color: var(--text-3);
 }
 
-/* ---- Tour ---- */
 
 .welcome {
   box-sizing: border-box;

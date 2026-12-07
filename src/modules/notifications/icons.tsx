@@ -1,4 +1,4 @@
-/** A bell: the Notifications tab. */
+/** a bell: the notifications tab. */
 export function BellIcon({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

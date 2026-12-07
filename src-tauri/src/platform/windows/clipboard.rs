@@ -1,11 +1,11 @@
-//! The clipboard on Windows: a message-only window listens for changes
+//! the clipboard on windows: a message-only window listens for changes
 //! (`AddClipboardFormatListener`), and arboard reads and writes text and
 //! images.
 //!
-//! What apps mark as private is never read: password managers flag their
+//! what apps mark as private is never read: password managers flag their
 //! copies with `ExcludeClipboardContentFromMonitorProcessing` or
-//! `CanIncludeInClipboardHistory` = 0, the same signals Windows' own
-//! clipboard history (Win+V) honours.
+//! `CanIncludeInClipboardHistory` = 0, the same signals windows' own
+//! clipboard history (win+v) honours.
 
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -30,15 +30,15 @@ use crate::shelf::Rgba;
 
 type Handler = Box<dyn Fn(ClipContent) + Send>;
 
-/// Apps often write a copy in several steps: read once it has settled.
+/// apps often write a copy in several steps: read once it has settled.
 const SETTLE_TIMER: usize = 1;
 const SETTLE_MS: u32 = 120;
 
 static HANDLER: OnceLock<Mutex<Handler>> = OnceLock::new();
-/// The clipboard's sequence number after Quiera's own write: that change is
+/// the clipboard's sequence number after quiera's own write: that change is
 /// not a new copy.
 static OWN_WRITE: AtomicU32 = AtomicU32::new(0);
-/// The last sequence number read, so one change is reported once.
+/// the last sequence number read, so one change is reported once.
 static LAST_SEEN: AtomicU32 = AtomicU32::new(0);
 
 pub fn start_clipboard_watch(handler: impl Fn(ClipContent) + Send + 'static) {
@@ -83,7 +83,7 @@ unsafe fn run_window() -> windows::core::Result<()> {
             None,
         )?;
         AddClipboardFormatListener(hwnd)?;
-        // What is on the clipboard at start is not a new copy.
+        // what is on the clipboard at start is not a new copy.
         LAST_SEEN.store(GetClipboardSequenceNumber(), Ordering::Relaxed);
         log::info!("clipboard watcher started");
         let mut msg = MSG::default();
@@ -143,7 +143,7 @@ fn format(name: PCWSTR) -> u32 {
     unsafe { RegisterClipboardFormatW(name) }
 }
 
-/// Whether the app that copied asked to stay out of clipboard monitors.
+/// whether the app that copied asked to stay out of clipboard monitors.
 fn is_private(hwnd: HWND) -> bool {
     let available = |f: u32| f != 0 && unsafe { IsClipboardFormatAvailable(f) }.is_ok();
     if available(format(w!("ExcludeClipboardContentFromMonitorProcessing")))
@@ -155,7 +155,7 @@ fn is_private(hwnd: HWND) -> bool {
     if !available(history) {
         return false;
     }
-    // Present: its DWORD says whether history may keep it. Unreadable counts
+    // present: its dword says whether history may keep it. unreadable counts
     // as private.
     read_dword(hwnd, history).is_none_or(|allowed| allowed == 0)
 }
@@ -205,7 +205,7 @@ fn read_content() -> Option<ClipContent> {
     }))
 }
 
-/// Puts an item back on the clipboard. The change it causes is not
+/// puts an item back on the clipboard. the change it causes is not
 /// reported as a new copy.
 pub fn write_clipboard(content: &ClipContent) -> Result<(), String> {
     let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;

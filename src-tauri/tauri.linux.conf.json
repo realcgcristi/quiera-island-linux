@@ -1,0 +1,50 @@
+{
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://quiera-art.localhost quiera-art: http://quiera-thumb.localhost quiera-thumb: http://quiera-clip.localhost quiera-clip: http://quiera-notif.localhost quiera-notif: http://quiera-app.localhost quiera-app: http://quiera-launch.localhost quiera-launch: https://avatars.githubusercontent.com; connect-src 'self' ipc: http://ipc.localhost https://lrclib.net https://api.amll.dev https://unison.betterlyrics.org https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.github.com"
+    },
+    "windows": [
+      {
+        "label": "island",
+        "title": "Quiera",
+        "width": 680,
+        "height": 380,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "closable": false,
+        "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "visible": false,
+        "dragDropEnabled": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["deb", "rpm"],
+    "createUpdaterArtifacts": false,
+    "linux": {
+      "deb": {
+        "desktopTemplate": "../packaging/linux/quiera.desktop",
+        "files": {
+          "/usr/share/doc/quiera/copyright": "../LICENSE",
+          "/usr/share/doc/quiera/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES.md"
+        },
+        "recommends": ["gstreamer1.0-plugins-good", "pulseaudio-utils"]
+      },
+      "rpm": {
+        "desktopTemplate": "../packaging/linux/quiera.desktop",
+        "files": {
+          "/usr/share/licenses/quiera/LICENSE": "../LICENSE",
+          "/usr/share/licenses/quiera/THIRD_PARTY_NOTICES.md": "../THIRD_PARTY_NOTICES.md"
+        },
+        "recommends": ["gstreamer1-plugins-good", "pulseaudio-utils"]
+      }
+    }
+  }
+}

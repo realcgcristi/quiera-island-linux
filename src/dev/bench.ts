@@ -1,6 +1,6 @@
 /**
- * Development-only frame-pacing benchmark, run inside the real WebView2
- * window when Quiera is started with QUIERA_BENCH=1. Plays each transition
+ * development-only frame-pacing benchmark, run inside the real webview2
+ * window when quiera is started with QUIERA_BENCH=1. plays each transition
  * and writes frame statistics to the log (via the `dev_log` command).
  */
 import { invoke } from "@tauri-apps/api/core";
@@ -30,7 +30,7 @@ function round(v: number): number {
   return Math.round(v * 10) / 10;
 }
 
-/** Runs `action`, then records animation frames for `ms`. */
+/** runs `action`, then records animation frames for `ms`. */
 function measure(action: () => void, ms: number): Promise<FrameStats> {
   return new Promise((resolve) => {
     const stamps: number[] = [];
@@ -58,7 +58,7 @@ export async function benchRequested(): Promise<boolean> {
 export async function runBench(controller: IslandController, dispatch: Dispatch<IslandEvent>): Promise<void> {
   const log = (message: string) => invoke("dev_log", { message }).catch(() => {});
   await sleep(1500);
-  // The first round includes one-off costs (first mount, shader setup);
+  // the first round includes one-off costs (first mount, shader setup);
   // the second shows what the user sees from then on.
   for (const round of ["cold", "warm"]) {
     const results: Record<string, FrameStats> = {};

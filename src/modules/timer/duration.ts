@@ -1,6 +1,6 @@
 import { normalize } from "../launcher/search";
 
-/** A timer the launcher offers to start. */
+/** a timer the launcher offers to start. */
 export interface TimerRequest {
   ms: number;
   pomodoro: boolean;
@@ -9,16 +9,16 @@ export interface TimerRequest {
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-/** Longer is not a timer any more. */
+/** longer is not a timer any more. */
 const MAX_MS = 24 * HOUR;
 const POMODORO_MS = 25 * MINUTE;
-/** Offered when only the word "timer" is typed. */
+/** offered when only the word "timer" is typed. */
 const SUGGESTED_MINUTES = [1, 5, 10, 15];
 
-/** Words that ask for a timer, accents and case aside. */
+/** words that ask for a timer, accents and case aside. */
 const KEYWORDS = ["minuteur", "minuterie", "compte a rebours", "timer", "countdown"];
 
-/** Units, matched as they are being typed: "m", "mi", "min" are all minutes. */
+/** units, matched as they are being typed: "m", "mi", "min" are all minutes. */
 const UNITS: [ms: number, words: string[]][] = [
   [HOUR, ["heures", "hours", "hrs"]],
   [MINUTE, ["minutes", "mn", "mins"]],
@@ -32,7 +32,7 @@ function unitOf(text: string): number | null {
 }
 
 /**
- * "5 min", "1h30", "90s", "1,5 h": the duration in ms, or null. A number
+ * "5 min", "1h30", "90s", "1,5 h": the duration in ms, or null. a number
  * without a unit follows the one before it ("1h30" is 1 h 30 min); alone,
  * it is minutes, but only after the word "timer" (`bare`): a lone number is
  * a calculation.
@@ -62,8 +62,8 @@ export function parseDuration(text: string, bare = false): number | null {
 }
 
 /**
- * The timers a launcher query asks for: "5 min", "minuteur 10", "pomodoro";
- * the word alone offers a few durations. Empty when the query is not one.
+ * the timers a launcher query asks for: "5 min", "minuteur 10", "pomodoro";
+ * the word alone offers a few durations. empty when the query is not one.
  */
 export function timerRequests(query: string): TimerRequest[] {
   const q = normalize(query).trim();
@@ -84,7 +84,7 @@ export function formatDuration(ms: number): string {
   return [h && `${h} h`, m && `${m} min`, s && `${s} s`].filter(Boolean).join(" ") || "0 s";
 }
 
-/** What is left, as a clock shows it: "4:59", "1:04:59". Rounded up, so it ends on 0:01. */
+/** what is left, as a clock shows it: "4:59", "1:04:59". rounded up, so it ends on 0:01. */
 export function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / SECOND));
   const h = Math.floor(total / 3600);

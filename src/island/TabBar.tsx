@@ -12,10 +12,14 @@ import { MirrorIcon } from "../modules/mirror/MirrorView";
 import { AgentsIcon } from "../modules/agents/AgentsViews";
 import { useT, type Messages } from "../i18n";
 import { orderTabs, tabShown } from "./tabs";
+import { GithubIcon } from "../modules/github/Github";
+import { OverviewIcon } from "../modules/system/Overview";
+import { CommunityIcon } from "../modules/community/icons";
+import { LINUX } from "../ipc/capabilities";
 import { openSettings } from "../ipc/settings";
 import "./tabs.css";
 
-/** Height the tab bar adds on top of the open panel. */
+/** height the tab bar adds on top of the open panel. */
 export const TAB_BAR_HEIGHT = 32;
 
 export function ClockIcon({ size = 18 }: { size?: number }) {
@@ -27,7 +31,7 @@ export function ClockIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-/** Each tab's name and icon; home shows the player, or the clock without music. */
+/** each tab's name and icon; home shows the player, or the clock without music. */
 export function tabFace(id: Tab, labels: Messages["tabs"], hasMedia: boolean): { label: string; icon: ReactNode } {
   switch (id) {
     case "home":
@@ -46,33 +50,44 @@ export function tabFace(id: Tab, labels: Messages["tabs"], hasMedia: boolean): {
       return { label: labels.notifications, icon: <BellIcon size={17} /> };
     case "shelf":
       return { label: labels.shelf, icon: <TrayIcon size={18} /> };
+    case "github":
+      return { label: labels.github, icon: <GithubIcon /> };
+    case "system":
+      return { label: labels.system, icon: <OverviewIcon /> };
     case "clipboard":
       return { label: labels.clipboard, icon: <ClipboardIcon size={17} /> };
+    case "worldClock":
+    case "weather":
+    case "downloads":
+    case "notes":
+      return { label: labels[id], icon: <CommunityIcon name={id} /> };
   }
 }
 
 interface TabBarProps {
   tab: Tab;
   hasMedia: boolean;
-  /** What each tab holds, shown as a badge. */
+  /** what each tab holds, shown as a badge. */
   counts: Partial<Record<Tab, number>>;
-  /** A badge other than the count, when they differ (agents: those waiting). */
+  /** a badge other than the count, when they differ (agents: those waiting). */
   badges?: Partial<Record<Tab, number>>;
-  /** From the settings: the tabs' order and the hidden ones. */
+  /** from the settings: the tabs' order and the hidden ones. */
   order: readonly string[];
   hidden: readonly string[];
+  system?: boolean;
+  github?: boolean;
   onSelect(tab: Tab): void;
 }
 
-/** Icon tabs above the open panel; the active one sits on a soft pill. */
-export function TabBar({ tab, hasMedia, counts, badges, order, hidden, onSelect }: TabBarProps) {
+/** icon tabs above the open panel; the active one sits on a soft pill. */
+export function TabBar({ tab, hasMedia, counts, badges, order, hidden, system, github, onSelect }: TabBarProps) {
   const labels = useT().tabs;
-  const tabs = orderTabs(order).filter((def) => tabShown(def, tab, counts[def.id] ?? 0, hidden));
+  const tabs = orderTabs(order, system, github, LINUX).filter((def) => tabShown(def, tab, counts[def.id] ?? 0, hidden));
   return (
     <div className="tabs" role="tablist">
       {tabs.map(({ id }) => {
         const { label, icon } = tabFace(id, labels, hasMedia);
-        // The agenda counts only to be shown, not as a badge.
+        // the agenda counts only to be shown, not as a badge.
         const badge = id === "calendar" ? 0 : (badges?.[id] ?? counts[id]);
         return (
           <button
@@ -95,7 +110,7 @@ export function TabBar({ tab, hasMedia, counts, badges, order, hidden, onSelect 
           </button>
         );
       })}
-      {/* Not a tab: the settings, in their own window. */}
+      {/* not a tab: the settings, in their own window. */}
       <button
         className="tab tab--settings"
         aria-label={labels.settings}

@@ -3,7 +3,7 @@ use std::time::Duration;
 use windows::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 
-/// Blocks until process `pid` has exited, or `timeout` has passed. Returns
+/// blocks until process `pid` has exited, or `timeout` has passed. returns
 /// at once when the process is already gone.
 pub fn wait_for_process_exit(pid: u32, timeout: Duration) {
     // SAFETY: the handle is opened, waited on and closed here.
@@ -19,7 +19,7 @@ pub fn wait_for_process_exit(pid: u32, timeout: Duration) {
     }
 }
 
-/// Background priority for the calling thread (CPU and disk), for work
+/// background priority for the calling thread (cpu and disk), for work
 /// nobody waits on, like walking the drives.
 pub fn lower_thread_priority() {
     // SAFETY: changes the calling thread's own priority.
@@ -31,7 +31,7 @@ pub fn lower_thread_priority() {
     }
 }
 
-/// The task, safe inside cmd's double quotes: no quote to close them, no
+/// the task, safe inside cmd's double quotes: no quote to close them, no
 /// `%` to expand a variable, no line break to end the command.
 pub fn cmd_quoted(task: &str) -> String {
     let safe = task
@@ -41,8 +41,8 @@ pub fn cmd_quoted(task: &str) -> String {
     format!("\"{safe}\"")
 }
 
-/// Starts `program` on `task` in a new console window (Windows Terminal,
-/// where it is the default terminal), in `folder`. An npm launcher (`.cmd`)
+/// starts `program` on `task` in a new console window (windows terminal,
+/// where it is the default terminal), in `folder`. an npm launcher (`.cmd`)
 /// goes through cmd, which keeps the window open after.
 pub fn start_in_terminal(
     program: &std::path::Path,

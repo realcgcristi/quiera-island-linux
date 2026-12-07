@@ -1,5 +1,5 @@
-//! The Shelf: files dropped on the island, kept for later and dragged out
-//! again. Files are kept by reference (their path), never copied. The shelf
+//! the shelf: files dropped on the island, kept for later and dragged out
+//! again. files are kept by reference (their path), never copied. the shelf
 //! lasts for the session, or from one to the next when the settings say so
 //! (its paths in `shelf.json`).
 
@@ -18,9 +18,9 @@ use crate::{platform, protocol};
 pub const THUMB_SCHEME: &str = "quiera-thumb";
 pub const CHANGED_EVENT: &str = "shelf://changed";
 
-/// Oldest items leave beyond this.
+/// oldest items leave beyond this.
 const MAX_ITEMS: usize = 30;
-/// Thumbnail side in pixels (tiles show them at 52 px, so 2× and a margin).
+/// thumbnail side in pixels (tiles show them at 52 px, so 2× and a margin).
 const THUMB_SIZE: u32 = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -31,7 +31,7 @@ pub enum ItemKind {
     Image,
 }
 
-/// Mirrors `ShelfItem` in `src/ipc/shelf.ts`.
+/// mirrors `ShelfItem` in `src/ipc/shelf.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShelfItem {
@@ -39,9 +39,9 @@ pub struct ShelfItem {
     pub path: String,
     pub name: String,
     pub kind: ItemKind,
-    /// Bytes, for files.
+    /// bytes, for files.
     pub size: Option<u64>,
-    /// URL of the thumbnail, served by the `quiera-thumb` protocol.
+    /// url of the thumbnail, served by the `quiera-thumb` protocol.
     pub thumbnail: String,
 }
 
@@ -63,7 +63,7 @@ pub fn kind_for(path: &Path, is_dir: bool) -> ItemKind {
     }
 }
 
-/// A dropped entry with what the file system says about it.
+/// a dropped entry with what the file system says about it.
 pub struct Entry {
     pub path: PathBuf,
     pub kind: ItemKind,
@@ -91,7 +91,7 @@ impl Shelf {
         self.items.iter().find(|i| i.id == id)
     }
 
-    /// Adds entries not already on the shelf, newest first. Returns the ids
+    /// adds entries not already on the shelf, newest first. returns the ids
     /// that left because the shelf was full.
     pub fn add(&mut self, entries: impl IntoIterator<Item = Entry>) -> Vec<u32> {
         for entry in entries {
@@ -135,7 +135,7 @@ impl Shelf {
         self.items.drain(..).map(|i| i.id).collect()
     }
 
-    /// Drops items whose file is gone (moved or deleted). Returns their ids.
+    /// drops items whose file is gone (moved or deleted). returns their ids.
     pub fn retain_existing(&mut self, exists: impl Fn(&Path) -> bool) -> Vec<u32> {
         let (keep, gone): (Vec<_>, Vec<_>) = self
             .items
@@ -175,7 +175,7 @@ fn saved_path(app: &AppHandle) -> Option<PathBuf> {
         .map(|dir| dir.join("shelf.json"))
 }
 
-/// Saves the shelf's paths when it is to be kept, and removes the file when
+/// saves the shelf's paths when it is to be kept, and removes the file when
 /// it is not.
 pub fn persist(app: &AppHandle) {
     let Some(file) = saved_path(app) else { return };
@@ -193,7 +193,7 @@ pub fn persist(app: &AppHandle) {
     }
 }
 
-/// Puts back the shelf of the last session, when it is kept. Files gone
+/// puts back the shelf of the last session, when it is kept. files gone
 /// since are left out.
 pub fn restore(app: &AppHandle) {
     if !crate::settings::get().shelf.keep {
@@ -203,11 +203,11 @@ pub fn restore(app: &AppHandle) {
         return;
     };
     let paths: Vec<String> = serde_json::from_str(&text).unwrap_or_default();
-    // Saved newest first; added oldest first so the order comes back.
+    // saved newest first; added oldest first so the order comes back.
     add_paths(app, paths.into_iter().rev().map(PathBuf::from).collect());
 }
 
-/// Puts dropped files on the shelf.
+/// puts dropped files on the shelf.
 pub fn add_paths(app: &AppHandle, paths: Vec<PathBuf>) {
     let entries = paths.into_iter().filter_map(|path| {
         let meta = std::fs::metadata(&path).ok()?;
@@ -222,7 +222,7 @@ pub fn add_paths(app: &AppHandle, paths: Vec<PathBuf>) {
     changed(app);
 }
 
-/// Receives the files dropped on the island.
+/// receives the files dropped on the island.
 pub fn watch_drops(app: &AppHandle) {
     let Some(window) = app.get_webview_window(crate::island::LABEL) else {
         return;
@@ -231,7 +231,7 @@ pub fn watch_drops(app: &AppHandle) {
     platform::watch_file_drops(&window, move |paths| add_paths(&handle, paths));
 }
 
-/// The paths of the items `ids` that are files (a folder cannot be sent as
+/// the paths of the items `ids` that are files (a folder cannot be sent as
 /// is), in that order.
 pub fn file_paths(ids: &[u32]) -> Vec<PathBuf> {
     let shelf = shelf();
@@ -249,7 +249,7 @@ fn item_path(id: u32) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("no shelf item {id}"))
 }
 
-/// The items, after dropping those whose file is gone.
+/// the items, after dropping those whose file is gone.
 #[tauri::command]
 pub fn shelf_items(app: AppHandle) -> Vec<ShelfItem> {
     let gone = shelf().retain_existing(Path::exists);
@@ -304,8 +304,8 @@ fn thumbnail(id: u32) -> Option<Arc<Vec<u8>>> {
     Some(png)
 }
 
-/// The preview shown under the cursor when dragging an item out: the
-/// thumbnail, written to the cache folder (the drag API wants a file).
+/// the preview shown under the cursor when dragging an item out: the
+/// thumbnail, written to the cache folder (the drag api wants a file).
 #[tauri::command]
 pub fn shelf_drag_icon(app: AppHandle, id: u32) -> Result<String, String> {
     let png = thumbnail(id).ok_or("no thumbnail")?;
@@ -324,7 +324,7 @@ type ThumbnailRequest = (String, tauri::UriSchemeResponder);
 
 static THUMB_WORKER: OnceLock<Sender<ThumbnailRequest>> = OnceLock::new();
 
-/// Queues a `quiera-thumb` request. Thumbnails are rendered one at a time on
+/// queues a `quiera-thumb` request. thumbnails are rendered one at a time on
 /// one thread, off the main thread: the shell can take a while, and some
 /// installed preview handlers fail when called from several threads at once.
 pub fn queue_thumbnail(path: String, responder: tauri::UriSchemeResponder) {
@@ -352,7 +352,7 @@ pub fn queue_thumbnail(path: String, responder: tauri::UriSchemeResponder) {
     }
 }
 
-/// Serves `quiera-thumb://localhost/<id>`.
+/// serves `quiera-thumb://localhost/<id>`.
 pub fn serve_thumbnail(path: &str) -> Response<Vec<u8>> {
     let png = path
         .trim_start_matches('/')
@@ -366,14 +366,14 @@ pub fn serve_thumbnail(path: &str) -> Response<Vec<u8>> {
             .body(png.as_slice().to_vec()),
         None => Response::builder()
             .status(StatusCode::NOT_FOUND)
-            // Not cached by the web view: it may come later.
+            // not cached by the web view: it may come later.
             .header(header::CACHE_CONTROL, "no-store")
             .body(Vec::new()),
     };
     response.unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-/// An image as straight RGBA, top row first.
+/// an image as straight rgba, top row first.
 pub struct Rgba {
     pub width: u32,
     pub height: u32,
@@ -381,8 +381,8 @@ pub struct Rgba {
 }
 
 impl Rgba {
-    /// From the BGRA rows Windows bitmaps use, with premultiplied alpha.
-    /// Bitmaps without alpha report 0 everywhere: they are opaque.
+    /// from the bgra rows windows bitmaps use, with premultiplied alpha.
+    /// bitmaps without alpha report 0 everywhere: they are opaque.
     pub fn from_premultiplied_bgra(mut pixels: Vec<u8>, width: u32, height: u32) -> Self {
         let no_alpha = pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
         for p in pixels.as_chunks_mut::<4>().0 {

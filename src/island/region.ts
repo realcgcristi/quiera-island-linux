@@ -1,9 +1,9 @@
 /**
- * Keeps the island window's region (where it draws and takes clicks) on the
- * shell. The region follows the shell's *target* shape, not its animated
- * size, so it is already right when the shell starts growing. When the shell
+ * keeps the island window's region (where it draws and takes clicks) on the
+ * shell. the region follows the shell's *target* shape, not its animated
+ * size, so it is already right when the shell starts growing. when the shell
  * shrinks, the previous rectangles are held a little longer so the animation
- * leaving them is not clipped. (Idea from Bloom's windowRegion.ts; this is an
+ * leaving them is not clipped. (idea from bloom's windowregion.ts; this is an
  * independent implementation.)
  */
 import { useEffect, useRef } from "react";
@@ -26,7 +26,7 @@ export function regionKey(rects: readonly RegionRect[]): string {
 }
 
 /**
- * Folds the rectangles wanted now into the region. Returns the rectangles to
+ * folds the rectangles wanted now into the region. returns the rectangles to
  * apply and when the next held region expires (null if none is held).
  */
 export function nextRegion(
@@ -45,14 +45,14 @@ export function nextRegion(
   return { state: { current: wanted, held }, rects, nextExpiry };
 }
 
-/** Calls `callback` whenever the display scale (device pixel ratio) changes. */
+/** calls `callback` whenever the display scale (device pixel ratio) changes. */
 function onScaleChange(callback: () => void): () => void {
   let query: MediaQueryList | null = null;
   const changed = () => {
     arm();
     callback();
   };
-  // A resolution query matches only the ratio it was made for, so it is
+  // a resolution query matches only the ratio it was made for, so it is
   // re-armed for the new ratio on every change.
   const arm = () => {
     query?.removeEventListener("change", changed);
@@ -64,8 +64,8 @@ function onScaleChange(callback: () => void): () => void {
 }
 
 /**
- * Applies `wanted` as the window region, holding shrunk-away rectangles for
- * `holdMs`. Re-sent when the display scale changes, since the backend
+ * applies `wanted` as the window region, holding shrunk-away rectangles for
+ * `holdMs`. re-sent when the display scale changes, since the backend
  * converts to physical pixels.
  */
 export function useIslandRegion(wanted: RegionRect[], holdMs: number): void {

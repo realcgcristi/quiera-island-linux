@@ -1,7 +1,7 @@
-//! System peeks: short announcements the island shows when something
-//! happens on the computer (charger plugged, headphones connected, Caps Lock,
-//! volume). The platform reports changes; this module decides what is worth
-//! showing and sends it to the UI.
+//! system peeks: short announcements the island shows when something
+//! happens on the computer (charger plugged, headphones connected, caps lock,
+//! volume). the platform reports changes; this module decides what is worth
+//! showing and sends it to the ui.
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -20,7 +20,7 @@ pub enum DeviceForm {
     Other,
 }
 
-/// What a Bluetooth device is, for its icon.
+/// what a bluetooth device is, for its icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BluetoothKind {
@@ -30,28 +30,28 @@ pub enum BluetoothKind {
     Other,
 }
 
-/// A battery at or below this is low.
+/// a battery at or below this is low.
 pub const LOW_BATTERY: u8 = 15;
 
 pub fn battery_low(level: u8) -> bool {
     level <= LOW_BATTERY
 }
 
-/// Mirrors `SystemPeek` in `src/ipc/peeks.ts`.
+/// mirrors `SystemPeek` in `src/ipc/peeks.ts`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SystemPeek {
-    /// The charger was plugged in or out.
+    /// the charger was plugged in or out.
     #[serde(rename_all = "camelCase")]
     Power { plugged: bool, percent: Option<u8> },
-    /// A new audio output became the default (headphones connected…).
+    /// a new audio output became the default (headphones connected…).
     #[serde(rename_all = "camelCase")]
     AudioDevice {
         name: String,
         form: DeviceForm,
         battery: Option<u8>,
     },
-    /// A Bluetooth device connected with its battery level, or its battery
+    /// a bluetooth device connected with its battery level, or its battery
     /// ran low.
     #[serde(rename_all = "camelCase")]
     Bluetooth {
@@ -62,20 +62,20 @@ pub enum SystemPeek {
     },
     #[serde(rename_all = "camelCase")]
     CapsLock { on: bool },
-    /// A new version of Quiera is out.
+    /// a new version of quiera is out.
     #[serde(rename_all = "camelCase")]
     Update { version: String },
-    /// Master volume, 0–100.
+    /// master volume, 0–100.
     #[serde(rename_all = "camelCase")]
     Volume { level: u8, muted: bool },
-    /// Something was copied: the start of the text, or the image.
+    /// something was copied: the start of the text, or the image.
     #[serde(rename_all = "camelCase")]
     Copied {
         content: ClipKind,
         preview: String,
         thumbnail: Option<String>,
     },
-    /// A notification arrived.
+    /// a notification arrived.
     #[serde(rename_all = "camelCase")]
     Notification {
         id: u32,
@@ -86,7 +86,7 @@ pub enum SystemPeek {
     },
 }
 
-/// A raw power reading from the platform.
+/// a raw power reading from the platform.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PowerReading {
     pub has_battery: bool,
@@ -94,8 +94,8 @@ pub struct PowerReading {
     pub percent: Option<u8>,
 }
 
-/// Only a change of plug state on a computer with a battery is worth a peek:
-/// Windows also reports every percent drop, and desktops are always plugged.
+/// only a change of plug state on a computer with a battery is worth a peek:
+/// windows also reports every percent drop, and desktops are always plugged.
 pub fn power_peek(previous: Option<PowerReading>, now: PowerReading) -> Option<SystemPeek> {
     let previous = previous?;
     (now.has_battery && previous.plugged != now.plugged).then_some(SystemPeek::Power {
@@ -104,7 +104,7 @@ pub fn power_peek(previous: Option<PowerReading>, now: PowerReading) -> Option<S
     })
 }
 
-/// Windows reports volume as 0.0–1.0.
+/// windows reports volume as 0.0–1.0.
 pub fn volume_percent(scalar: f32) -> u8 {
     (scalar.clamp(0.0, 1.0) * 100.0).round() as u8
 }
@@ -116,8 +116,8 @@ pub fn start(handle: &AppHandle) {
     platform::start_bluetooth_watch(move |peek| announce(&for_bluetooth, peek));
 }
 
-/// Shows a peek on the island.
-/// Whether the settings let this kind of peek show.
+/// shows a peek on the island.
+/// whether the settings let this kind of peek show.
 fn wanted(peek: &SystemPeek) -> bool {
     let settings = crate::settings::get();
     match peek {
@@ -138,7 +138,7 @@ pub fn announce(app: &AppHandle, peek: SystemPeek) {
     if !wanted(&peek) {
         return;
     }
-    // Volume changes come in bursts; copies and notifications are private.
+    // volume changes come in bursts; copies and notifications are private.
     if !matches!(
         peek,
         SystemPeek::Volume { .. } | SystemPeek::Copied { .. } | SystemPeek::Notification { .. }
@@ -150,7 +150,7 @@ pub fn announce(app: &AppHandle, peek: SystemPeek) {
     }
 }
 
-/// For the log: the kind only, never device names.
+/// for the log: the kind only, never device names.
 fn kind_name(peek: &SystemPeek) -> &'static str {
     match peek {
         SystemPeek::Power { .. } => "power",

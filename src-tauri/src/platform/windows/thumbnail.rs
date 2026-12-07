@@ -1,5 +1,5 @@
-//! File thumbnails from the Windows shell, the same ones Explorer shows:
-//! a preview for images, PDFs, videos and documents, the file type's icon
+//! file thumbnails from the windows shell, the same ones explorer shows:
+//! a preview for images, pdfs, videos and documents, the file type's icon
 //! for the rest.
 
 use std::ffi::c_void;
@@ -19,19 +19,19 @@ use windows::core::HSTRING;
 
 use crate::shelf::{Rgba, encode_png};
 
-/// A PNG thumbnail of `path`, at most `size` × `size` pixels.
+/// a png thumbnail of `path`, at most `size` × `size` pixels.
 pub fn file_thumbnail(path: &Path, size: u32) -> Option<Vec<u8>> {
-    // SAFETY: COM is initialised for this thread (a no-op if it already is);
+    // SAFETY: com is initialised for this thread (a no-op if it already is);
     // the bitmap is created by the shell and freed here.
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        // The shell parses backslashes only.
+        // the shell parses backslashes only.
         let parsing_name = path.to_string_lossy().replace('/', "\\");
         let factory: IShellItemImageFactory =
             SHCreateItemFromParsingName(&HSTRING::from(parsing_name), None).ok()?;
         let side = i32::try_from(size).ok()?;
         let size = SIZE { cx: side, cy: side };
-        // Some file types' preview handlers fail instead of falling back to
+        // some file types' preview handlers fail instead of falling back to
         // the icon: ask for the icon alone then.
         let bitmap = factory
             .GetImage(size, SIIGBF_RESIZETOFIT | SIIGBF_BIGGERSIZEOK)
@@ -44,7 +44,7 @@ pub fn file_thumbnail(path: &Path, size: u32) -> Option<Vec<u8>> {
     }
 }
 
-/// The bitmap's pixels as straight (not premultiplied) RGBA, top row first.
+/// the bitmap's pixels as straight (not premultiplied) rgba, top row first.
 unsafe fn read_bitmap(bitmap: HBITMAP) -> Option<Rgba> {
     unsafe {
         let mut info = BITMAP::default();
@@ -61,7 +61,7 @@ unsafe fn read_bitmap(bitmap: HBITMAP) -> Option<Rgba> {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: size_of::<BITMAPINFOHEADER>() as u32,
                 biWidth: width,
-                // Negative: rows top to bottom.
+                // negative: rows top to bottom.
                 biHeight: -height,
                 biPlanes: 1,
                 biBitCount: 32,

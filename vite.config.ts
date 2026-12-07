@@ -7,10 +7,10 @@ const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
   plugins: [react()],
-  // Keep Rust errors visible in the terminal during `tauri dev`.
+  // keep rust errors visible in the terminal during `tauri dev`.
   clearScreen: false,
   server: {
-    // Tauri expects this exact port (see devUrl in tauri.conf.json).
+    // tauri expects this exact port (see devurl in tauri.conf.json).
     port: 1420,
     strictPort: true,
     host: host || false,
@@ -18,7 +18,7 @@ export default defineConfig({
     watch: { ignored: ["**/src-tauri/**"] },
   },
   build: {
-    // Two pages: the island, and the settings window (built only when opened).
+    // two pages: the island, and the settings window (built only when opened).
     rollupOptions: {
       input: {
         island: resolve(import.meta.dirname, "index.html"),

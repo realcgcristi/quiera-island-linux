@@ -1,30 +1,30 @@
-// The guides' static pages (src/guides.ts): /guides/<slug>/ in French,
-// /en/guides/<slug>/ in English, and each language's index. Used by
+// the guides' static pages (src/guides.ts): /guides/<slug>/ in french,
+// /en/guides/<slug>/ in english, and each language's index. used by
 // scripts/prerender.mjs for the build, and by vite.config.ts in development.
 
-/** A guide's address, from the site's root: "guides/<slug>/" or "en/guides/<slug>/". */
+/** a guide's address, from the site's root: "guides/<slug>/" or "en/guides/<slug>/". */
 export const guidePath = (lang, slug) => `${lang === "fr" ? "" : "en/"}guides/${slug ? `${slug}/` : ""}`;
 
-/** A guide's address in a language: its own slug there (French ones are in French), or the guide's. */
+/** a guide's address in a language: its own slug there (french ones are in french), or the guide's. */
 export const pathOf = (lang, guide) => guidePath(lang, guide[lang].slug ?? guide.slug);
 
 /**
- * Every guide page: `{ path, html, alternates: { fr, en }, lastmod }`. `site` is the site's address (for the
+ * every guide page: `{ path, html, alternates: { fr, en }, lastmod }`. `site` is the site's address (for the
  * canonical links), `englishImage` whether og-image-en.png exists.
  */
 export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GUIDES, site, DOWNLOAD, REPO, englishImage = false }) {
   const ld = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 
   const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  /** A guide's text: escaped, then `code`, **bold** and [links](url). */
+  /** a guide's text: escaped, then `code`, **bold** and [links](url). */
   const inline = (text) =>
     esc(text)
       .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => `<a href="${href}">${label}</a>`);
-  /** The words of a guide's text, without its marks. */
+  /** the words of a guide's text, without its marks. */
   const plain = (text) => text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/[`*]/g, "");
-  /** "Ce qu'il faut vérifier" → "ce-qu-il-faut-verifier", for a heading's anchor. */
+  /** "ce qu'il faut vérifier" -> "ce-qu-il-faut-verifier", for a heading's anchor. */
   const anchor = (text) =>
     plain(text)
       .normalize("NFD")
@@ -83,7 +83,7 @@ export function guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GU
   const LOGO = `<svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><g fill="#7136ff"><circle cx="32.2" cy="26.9" r="16.6"/><circle cx="17.7" cy="36.5" r="13.7"/><circle cx="46.3" cy="36.5" r="13.7"/><ellipse cx="32" cy="42" rx="17" ry="13.3"/></g><g fill="#fff"><rect x="21.9" y="26.8" width="7.8" height="14" rx="3.9" transform="rotate(-9 25.8 33.8)"/><rect x="34.6" y="23.7" width="7.8" height="14" rx="3.9" transform="rotate(-9 38.5 30.7)"/></g></svg>`;
   const SEARCH = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>`;
 
-  /** A guides page: its head, the site's top bar, the content, the footer. */
+  /** a guides page: its head, the site's top bar, the content, the footer. */
   function guideShell(lang, { paths, article, title, description, body, data }) {
     const w = GUIDE_WORDS[lang];
     const other = lang === "fr" ? "en" : "fr";
@@ -141,7 +141,7 @@ ${body}
 `;
   }
 
-  /** A guide as a card: its family, title and description. */
+  /** a guide as a card: its family, title and description. */
   function card(lang, guide, { big = false } = {}) {
     const g = guide[lang];
     const c = category(guide.category);
@@ -207,7 +207,7 @@ ${related}
       </section>`;
   }
 
-  /** The index's search: hides the cards that don't hold every typed word. */
+  /** the index's search: hides the cards that don't hold every typed word. */
   const FILTER = `<script>
       (() => {
         const fold = (s) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();

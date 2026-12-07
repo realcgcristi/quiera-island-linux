@@ -1,4 +1,4 @@
-/** One subscription to the clipboard history, shared by every view. */
+/** one subscription to the clipboard history, shared by every view. */
 import { useSyncExternalStore } from "react";
 import { getClipboard, onClipboard, type ClipItem } from "../../ipc/clipboard";
 

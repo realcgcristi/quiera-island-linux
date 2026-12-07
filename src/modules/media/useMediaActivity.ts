@@ -8,13 +8,13 @@ import { startMedia, useMedia } from "./store";
 export const MEDIA_ACTIVITY = { id: "media", priority: 10 };
 
 /**
- * After a pause, the music activity stays this long: a track change often
+ * after a pause, the music activity stays this long: a track change often
  * reports "paused" for an instant, and a short pause should not collapse
  * the island.
  */
 export const PAUSE_GRACE_MS = 8000;
 
-/** Turns media state changes into island events: live activity and peeks. */
+/** turns media state changes into island events: live activity and peeks. */
 export function useMediaActivity(controller: IslandController, dispatch: Dispatch<IslandEvent>): void {
   const { state } = useMedia();
   const previous = useRef<MediaState | null | undefined>(undefined);

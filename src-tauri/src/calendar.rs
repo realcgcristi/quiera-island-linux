@@ -1,14 +1,14 @@
-//! The calendar: upcoming events, read from iCal links (the "secret
-//! address" Google Calendar and Outlook give for a calendar), so no account
-//! has to be connected. Refreshed every 15 minutes, when the links change,
+//! the calendar: upcoming events, read from ical links (the "secret
+//! address" google calendar and outlook give for a calendar), so no account
+//! has to be connected. refreshed every 15 minutes, when the links change,
 //! and on demand.
 //!
-//! Recurring events are expanded (RRULE, EXDATE, moved occurrences), in
-//! their own time zone, IANA ("Europe/Paris", Google) or Windows' ("Romance
-//! Standard Time", Outlook). A meeting's Teams, Meet, Zoom or Webex link is
-//! found in its conference field, location, URL or description.
+//! recurring events are expanded (rrule, exdate, moved occurrences), in
+//! their own time zone, iana ("europe/Paris", google) or windows' ("romance
+//! standard time", outlook). a meeting's teams, meet, zoom or webex link is
+//! found in its conference field, location, url or description.
 //!
-//! Nothing of the events nor of the links is ever logged: a secret link
+//! nothing of the events nor of the links is ever logged: a secret link
 //! gives access to the whole calendar.
 
 use std::collections::HashSet;
@@ -23,52 +23,51 @@ use tauri::{AppHandle, Emitter};
 pub const EVENTS_EVENT: &str = "calendar://events";
 const REFRESH_EVERY: Duration = Duration::from_secs(15 * 60);
 const TIMEOUT: Duration = Duration::from_secs(15);
-/// A whole calendar's history can be large; past this it is refused.
+/// a whole calendar's history can be large; past this it is refused.
 const MAX_BODY: u64 = 20 << 20;
-/// Events shown: from a little before now to a week ahead.
+/// events shown: from a little before now to a week ahead.
 const PAST: i64 = 12;
 const AHEAD_DAYS: i64 = 8;
 const MAX_EVENTS: usize = 200;
-/// Occurrences of one recurring event, at most, in the window.
+/// occurrences of one recurring event, at most, in the window.
 const MAX_OCCURRENCES: u16 = 100;
 
-/// An upcoming event, for the island.
+/// an upcoming event, for the island.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Event {
     pub id: String,
     pub title: String,
-    /// Milliseconds since 1970.
+    /// milliseconds since 1970.
     pub start: i64,
     pub end: i64,
     pub all_day: bool,
     pub location: String,
-    /// The meeting's link, when it has one.
+    /// the meeting's link, when it has one.
     pub join: Option<String>,
     /// "teams", "meet", "zoom" or "webex".
     pub service: Option<&'static str>,
 }
 
-/// What reading a link found, for the settings.
+/// what reading a link found, for the settings.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LinkCheck {
-    /// The calendar's own name, when it gives one.
+    /// the calendar's own name, when it gives one.
     pub name: Option<String>,
-    /// Events in the coming week.
+    /// events in the coming week.
     pub upcoming: usize,
 }
 
-// ---- Reading iCalendar
 
-/// A moment as the file writes it.
+/// a moment as the file writes it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Stamp {
-    /// A whole day ("VALUE=DATE").
+    /// a whole day ("value=date").
     Date(NaiveDate),
     Utc(DateTime<Utc>),
     Zoned(NaiveDateTime, chrono_tz::Tz),
-    /// No zone: the computer's.
+    /// no zone: the computer's.
     Floating(NaiveDateTime),
 }
 
@@ -94,7 +93,7 @@ impl Stamp {
         }
     }
 
-    /// The same moment for recurrence: in its own zone, so a weekly meeting
+    /// the same moment for recurrence: in its own zone, so a weekly meeting
     /// at 10:00 stays at 10:00 across a daylight saving change.
     fn for_rrule(self) -> DateTime<rrule::Tz> {
         match self {
@@ -109,7 +108,7 @@ impl Stamp {
     }
 }
 
-/// Windows' zone names (Outlook's) to IANA ones, for the most common.
+/// windows' zone names (outlook's) to iana ones, for the most common.
 const WINDOWS_ZONES: &[(&str, &str)] = &[
     ("Romance Standard Time", "Europe/Paris"),
     ("W. Europe Standard Time", "Europe/Berlin"),
@@ -157,8 +156,8 @@ const WINDOWS_ZONES: &[(&str, &str)] = &[
     ("Coordinated Universal Time", "UTC"),
 ];
 
-/// A TZID: IANA, Windows', or a path ending in an IANA name
-/// ("/mozilla.org/…/Europe/Paris"). None for one it cannot place.
+/// a tzid: iana, windows', or a path ending in an iana name
+/// ("/mozilla.org/…/Europe/Paris"). none for one it cannot place.
 fn zone(tzid: &str) -> Option<chrono_tz::Tz> {
     let tzid = tzid.trim().trim_matches('"');
     if let Ok(tz) = tzid.parse() {
@@ -170,12 +169,12 @@ fn zone(tzid: &str) -> Option<chrono_tz::Tz> {
     {
         return iana.parse().ok();
     }
-    // The longest IANA-looking ending of a path.
+    // the longest iana-looking ending of a path.
     let parts: Vec<&str> = tzid.split('/').collect();
     (0..parts.len()).find_map(|i| parts[i..].join("/").parse().ok())
 }
 
-/// A property's parameters, like `TZID=Europe/Paris`.
+/// a property's parameters, like `TZID=Europe/Paris`.
 type Params = Vec<(String, String)>;
 
 fn parse_stamp(value: &str, params: &[(String, String)]) -> Option<Stamp> {
@@ -202,7 +201,7 @@ fn parse_stamp(value: &str, params: &[(String, String)]) -> Option<Stamp> {
     })
 }
 
-/// "PT1H30M", "P1D", "-PT15M": an iCalendar duration.
+/// "pt1h30m", "p1d", "-pt15m": an icalendar duration.
 fn parse_duration(text: &str) -> Option<Span> {
     let text = text.trim();
     let (negative, text) = match text.strip_prefix('-') {
@@ -252,9 +251,9 @@ fn unescape(text: &str) -> String {
     out
 }
 
-/// One property line: name, parameters, value.
+/// one property line: name, parameters, value.
 fn content_line(line: &str) -> Option<(String, Params, &str)> {
-    // The value starts at the first colon outside quotes.
+    // the value starts at the first colon outside quotes.
     let mut quoted = false;
     let colon = line.char_indices().find_map(|(i, c)| {
         match c {
@@ -296,9 +295,9 @@ struct Raw {
     cancelled: bool,
 }
 
-/// The calendar's name and its events, from an .ics file.
+/// the calendar's name and its events, from an .ics file.
 fn parse(ics: &str) -> (Option<String>, Vec<Raw>) {
-    // Unfold: a line starting with a space or a tab continues the previous one.
+    // unfold: a line starting with a space or a tab continues the previous one.
     let mut lines: Vec<String> = Vec::new();
     for line in ics.split('\n') {
         let line = line.strip_suffix('\r').unwrap_or(line);
@@ -310,7 +309,7 @@ fn parse(ics: &str) -> (Option<String>, Vec<Raw>) {
     let mut name = None;
     let mut events = Vec::new();
     let mut current: Option<Raw> = None;
-    // Inside a VALARM (or another component) of an event: its lines are not the event's.
+    // inside a valarm (or another component) of an event: its lines are not the event's.
     let mut nested = 0usize;
     for line in &lines {
         let Some((key, params, value)) = content_line(line) else {
@@ -371,9 +370,8 @@ fn parse(ics: &str) -> (Option<String>, Vec<Raw>) {
     (name, events)
 }
 
-// ---- Meeting links
 
-/// The service a link belongs to, from its host.
+/// the service a link belongs to, from its host.
 fn service(url: &str) -> Option<&'static str> {
     let rest = url.strip_prefix("https://")?;
     let host = rest.split(['/', '?', '#']).next()?.to_ascii_lowercase();
@@ -393,7 +391,7 @@ fn service(url: &str) -> Option<&'static str> {
     }
 }
 
-/// The first meeting link in these texts, in order.
+/// the first meeting link in these texts, in order.
 fn join_link(texts: &[&str]) -> Option<(String, &'static str)> {
     for text in texts {
         let mut rest = *text;
@@ -412,7 +410,6 @@ fn join_link(texts: &[&str]) -> Option<(String, &'static str)> {
     None
 }
 
-// ---- Occurrences
 
 fn event_at(raw: &Raw, start: DateTime<Utc>, length: Span) -> Event {
     let join = join_link(&[&raw.conference, &raw.location, &raw.url, &raw.description]);
@@ -440,7 +437,7 @@ fn event_at(raw: &Raw, start: DateTime<Utc>, length: Span) -> Event {
     }
 }
 
-/// How long an event lasts: to its end, or its duration, or (per the
+/// how long an event lasts: to its end, or its duration, or (per the
 /// standard) a day for a whole-day event and nothing for a moment.
 fn length(raw: &Raw, start: Stamp) -> Span {
     if let Some(end) = raw.end {
@@ -452,9 +449,9 @@ fn length(raw: &Raw, start: Stamp) -> Span {
     })
 }
 
-/// The events between `from` and `to`, recurring ones expanded, sorted.
+/// the events between `from` and `to`, recurring ones expanded, sorted.
 fn occurrences(raws: &[Raw], from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<Event> {
-    // Occurrences moved or cancelled one by one replace their original.
+    // occurrences moved or cancelled one by one replace their original.
     let overridden: HashSet<(String, i64)> = raws
         .iter()
         .filter_map(|r| Some((r.uid.clone(), r.recurrence_id?.utc().timestamp_millis())))
@@ -491,7 +488,7 @@ fn occurrences(raws: &[Raw], from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<Even
                     }
                 }
             }
-            // A single event, a moved occurrence, or a rule that cannot be read.
+            // a single event, a moved occurrence, or a rule that cannot be read.
             None => {
                 let at = start.utc();
                 if at < to && at + span > from {
@@ -508,9 +505,8 @@ fn occurrences(raws: &[Raw], from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<Even
     out
 }
 
-// ---- Fetching
 
-/// "webcal://" is how calendars are often shared: it is HTTPS.
+/// "webcal://" is how calendars are often shared: it is https.
 fn normalize(link: &str) -> Option<String> {
     let link = link.trim();
     if let Some(rest) = link.strip_prefix("webcal://") {
@@ -519,7 +515,7 @@ fn normalize(link: &str) -> Option<String> {
     link.starts_with("https://").then(|| link.to_owned())
 }
 
-/// The file behind a link. Errors never carry the link (it is secret).
+/// the file behind a link. errors never carry the link (it is secret).
 fn fetch(link: &str) -> Result<String, String> {
     let url = normalize(link).ok_or("not an https:// or webcal:// link")?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -553,10 +549,10 @@ fn window(now: DateTime<Utc>) -> (DateTime<Utc>, DateTime<Utc>) {
 }
 
 static EVENTS: LazyLock<Mutex<Vec<Event>>> = LazyLock::new(Mutex::default);
-/// One refresh at a time.
+/// one refresh at a time.
 static REFRESHING: Mutex<()> = Mutex::new(());
 
-/// Reads every link again and tells the island.
+/// reads every link again and tells the island.
 fn refresh(app: &AppHandle) {
     let _one = REFRESHING.lock().unwrap_or_else(|e| e.into_inner());
     let links = crate::settings::get().calendar.links;
@@ -565,7 +561,7 @@ fn refresh(app: &AppHandle) {
     for (i, link) in links.iter().enumerate() {
         match fetch(link) {
             Ok(ics) => events.extend(occurrences(&parse(&ics).1, from, to)),
-            // Which one, by its place only: the link is secret.
+            // which one, by its place only: the link is secret.
             Err(e) => log::warn!("calendar {} could not be read: {e}", i + 1),
         }
     }
@@ -575,7 +571,7 @@ fn refresh(app: &AppHandle) {
     let _ = app.emit(EVENTS_EVENT, events);
 }
 
-/// At start, and every 15 minutes.
+/// at start, and every 15 minutes.
 pub fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
@@ -588,7 +584,7 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-/// The links changed: read them again now.
+/// the links changed: read them again now.
 pub fn links_changed(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || refresh(&app));
@@ -604,7 +600,7 @@ pub async fn calendar_refresh(app: AppHandle) {
     let _ = tauri::async_runtime::spawn_blocking(move || refresh(&app)).await;
 }
 
-/// Reads a link before it is added: its name and how many events are coming.
+/// reads a link before it is added: its name and how many events are coming.
 #[tauri::command]
 pub async fn calendar_check(link: String) -> Result<LinkCheck, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -822,7 +818,7 @@ END:VEVENT\r\nEND:VCALENDAR\r\n";
 mod network_tests {
     use super::*;
 
-    /// A real Google calendar (France's public holidays, public).
+    /// a real google calendar (france's public holidays, public).
     #[test]
     #[ignore = "reaches the network"]
     fn reads_a_real_google_calendar() {

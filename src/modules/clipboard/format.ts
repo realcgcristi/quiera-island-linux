@@ -12,12 +12,12 @@ export function timeAgo(then: number, now: number, t = fr.time): string {
   return days === 1 ? t.yesterday : t.daysAgo(days);
 }
 
-/** Pinned items first, then the most recent. */
+/** pinned items first, then the most recent. */
 export function ordered(items: ClipItem[]): ClipItem[] {
   return [...items].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.copiedAt - a.copiedAt);
 }
 
-/** The clipboard panel's content: one row of cards, like the shelf. */
+/** the clipboard panel's content: one row of cards, like the shelf. */
 export function clipboardContentSize(count: number): [width: number, height: number] {
   return count === 0 ? [380, 120] : [560, 150];
 }

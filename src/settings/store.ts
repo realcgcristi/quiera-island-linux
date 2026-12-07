@@ -1,5 +1,5 @@
 /**
- * The settings in force, shared by the island and the settings window: read
+ * the settings in force, shared by the island and the settings window: read
  * once from the backend, then updated whenever they are saved (from either
  * window).
  */
@@ -34,18 +34,18 @@ export function useSettings(): Settings {
   return useSyncExternalStore(subscribe, () => current);
 }
 
-/** The settings now, outside React. */
+/** the settings now, outside react. */
 export function settingsNow(): Settings {
   start();
   return current;
 }
 
-/** Changes one part of the settings and saves them. */
+/** changes one part of the settings and saves them. */
 export function updateSettings(change: (draft: Settings) => Settings): Promise<void> {
   const next = change(current);
   publish(next);
   return saveSettings(next).catch((e) => {
-    // Saving failed: what is in force is still the old file's.
+    // saving failed: what is in force is still the old file's.
     getSettings().then(publish).catch(() => {});
     throw e;
   });

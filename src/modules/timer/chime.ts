@@ -1,26 +1,27 @@
 /**
- * The timer's chime, made with Web Audio: no sound file to ship. The audio
+ * the timer's chime, made with web audio: no sound file to ship. the audio
  * context is created while the user starts the timer (browsers only let a
  * page make sound after a gesture), then sleeps until the timer rings.
  */
 let context: AudioContext | null = null;
 
-/** Called from the gesture that starts a timer. */
+/** called from the gesture that starts a timer. */
 export function primeChime(): void {
   try {
-    context ??= new AudioContext();
-    void context.suspend();
+    if (context) return;
+    context = new AudioContext();
+    void context.suspend().catch(() => {});
   } catch {
-    // No audio: the timer still rings on the island.
+    // no audio: the timer still rings on the island.
   }
 }
 
-/** A rising three-note phrase, played this many times. */
+/** a rising three-note phrase, played this many times. */
 const NOTES = [880, 1174.66, 1567.98];
 const REPEATS = 3;
 const PHRASE_S = 1.4;
 
-/** Plays the chime; the returned function silences it. */
+/** plays the chime; the returned function silences it. */
 export function ring(): () => void {
   try {
     context ??= new AudioContext();

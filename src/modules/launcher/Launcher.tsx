@@ -16,10 +16,10 @@ import "./launcher.css";
 
 const ignore = () => {};
 const USAGE_KEY = "quiera.launcher.usage";
-/** Files are searched once typing pauses this long. */
+/** files are searched once typing pauses this long. */
 const FILE_DELAY_MS = 90;
 
-/** How often each app was opened from here, to rank it higher. Per device. */
+/** how often each app was opened from here, to rank it higher. per device. */
 function readUsage(): Record<string, number> {
   try {
     return JSON.parse(localStorage.getItem(USAGE_KEY) ?? "{}") as Record<string, number>;
@@ -34,11 +34,11 @@ function countUse(key: string) {
     usage[key] = (usage[key] ?? 0) + 1;
     localStorage.setItem(USAGE_KEY, JSON.stringify(usage));
   } catch {
-    // Storage unavailable: the ranking just does not learn.
+    // storage unavailable: the ranking just does not learn.
   }
 }
 
-/** "D:\nom a trouver\src" → "D:\…\nom a trouver\src": the end says the most. */
+/** "d:\nom a trouver\src" -> "d:\…\nom a trouver\src": the end says the most. */
 function shortFolder(folder: string, max = 54): string {
   if (folder.length <= max) return folder;
   const root = folder.slice(0, 3);
@@ -171,10 +171,10 @@ function Row({ result, selected, copied, agentMissing = false }: { result: Resul
 }
 
 /**
- * The launcher: a search bar in the island. A timer ("5 min", "pomodoro")
+ * the launcher: a search bar in the island. a timer ("5 min", "pomodoro")
  * or a calculation when the text is one, apps (ranked by name, then by use), files and folders of the drives,
- * and always a web search. Arrows move, Enter opens, Ctrl+Enter shows a file
- * in its folder, Escape clears then closes.
+ * and always a web search. arrows move, enter opens, ctrl+enter shows a file
+ * in its folder, escape clears then closes.
  */
 export function Launcher({ onRows }: { onRows(rows: number): void }) {
   const t = useT().launcher;
@@ -183,7 +183,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
   const [files, setFiles] = useState<{ query: string; hits: FileHit[]; ready: boolean }>({ query: "", hits: [], ready: true });
   const [selected, setSelected] = useState(0);
   const [copied, setCopied] = useState(false);
-  // The agent asked for is not installed: its row says so.
+  // the agent asked for is not installed: its row says so.
   const [missing, setMissing] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const usage = useMemo(readUsage, []);
@@ -192,7 +192,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     getLauncherApps().then(setApps).catch(ignore);
   }, []);
 
-  // Files, once typing pauses; an answer for an older query is dropped.
+  // files, once typing pauses; an answer for an older query is dropped.
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) {
@@ -211,7 +211,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     };
   }, [query]);
 
-  // The window gets the keyboard a moment after the island opens.
+  // the window gets the keyboard a moment after the island opens.
   useEffect(() => {
     const focus = () => input.current?.focus();
     focus();
@@ -223,7 +223,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
     };
   }, []);
 
-  // Clicking elsewhere closes it; the keyboard already went there.
+  // clicking elsewhere closes it; the keyboard already went there.
   useEffect(() => {
     const blur = () => closeLauncher(false).catch(ignore);
     window.addEventListener("blur", blur);
@@ -249,7 +249,7 @@ export function Launcher({ onRows }: { onRows(rows: number): void }) {
         openFile(result.file, reveal).catch(ignore);
         break;
       case "timer":
-        // Now, during the key press or click: the chime may sound later.
+        // now, during the key press or click: the chime may sound later.
         primeChime();
         startTimer(result.ms, result.pomodoro);
         closeLauncher(true).catch(ignore);

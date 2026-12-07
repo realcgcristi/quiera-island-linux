@@ -1,5 +1,5 @@
 /**
- * The shape the shell springs toward for each state. Sizes come from
+ * the shape the shell springs toward for each state. sizes come from
  * docs/02-decisions-design-fonctionnalites.md §3.4.
  */
 import type { Surface } from "../machine/island-machine";
@@ -10,23 +10,23 @@ export interface ShellTarget {
   height: number;
   topRadius: number;
   bottomRadius: number;
-  /** 0 → 1: the flares joining the body to the screen edge. */
+  /** 0 -> 1: the flares joining the body to the screen edge. */
   flares: number;
-  /** Opacity of the black fill. */
+  /** opacity of the black fill. */
   fill: number;
-  /** Vertical offset: negative is above the screen edge (hidden). */
+  /** vertical offset: negative is above the screen edge (hidden). */
   y: number;
 }
 
-/** Opaque black: true OLED black, and the content reads the same on any wallpaper. */
+/** opaque black: true oled black, and the content reads the same on any wallpaper. */
 const COMPACT_FILL = 1;
 const EXPANDED_FILL = 1;
 
 export type Size = [width: number, height: number, radius: number];
 
 /**
- * The tallest the island can be: its window is 380 high (tauri.conf.json),
- * and a taller shape would be cut flat at the bottom. Panels that list
+ * the tallest the island can be: its window is 380 high (tauri.conf.json),
+ * and a taller shape would be cut flat at the bottom. panels that list
  * things fit their rows to it; anything else is held to it here.
  */
 export const MAX_ISLAND_HEIGHT = 372;
@@ -39,7 +39,7 @@ const SIZES: Record<Exclude<Surface, "hidden">, Size> = {
   launcher: [640, 58, 28],
 };
 
-/** Hovering a compact island grows it slightly: "I see you". */
+/** hovering a compact island grows it slightly: "i see you". */
 const HOVER_GROWTH = { width: 10, height: 2, radius: 1 };
 
 /** `size` lets the module on screen ask for its own dimensions. */
@@ -62,7 +62,7 @@ export function targetFor(surface: Surface, hovered: boolean, size?: Size): Shel
   };
 }
 
-/** The birth bubble: a floating circle below the edge, before it meets it. */
+/** the birth bubble: a floating circle below the edge, before it meets it. */
 export const BIRTH: ShellTarget = {
   width: 34,
   height: 34,
@@ -81,9 +81,9 @@ export interface Box {
 }
 
 /**
- * The window area a target needs, in CSS pixels: from the screen edge down to
+ * the window area a target needs, in css pixels: from the screen edge down to
  * its bottom (so a shape travelling up from below stays inside), centered in
- * the window, padded for antialiasing. Null when it is entirely off screen.
+ * the window, padded for antialiasing. null when it is entirely off screen.
  */
 export function targetBox(t: ShellTarget, windowWidth: number, pad = 2): Box | null {
   const bottom = t.y + t.height;

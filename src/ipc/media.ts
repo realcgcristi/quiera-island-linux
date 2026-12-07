@@ -1,9 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-/** Mirrors `MediaState` in `src-tauri/src/media.rs`. */
+/** mirrors `MediaState` in `src-tauri/src/media.rs`. */
 export interface MediaState {
-  /** The app publishing the session (e.g. "Spotify.exe"). */
+  /** the app publishing the session (e.g. "spotify.exe"). */
   appId: string;
   title: string;
   artist: string;
@@ -11,7 +11,9 @@ export interface MediaState {
   playing: boolean;
   positionMs: number | null;
   durationMs: number | null;
-  /** When `positionMs` was true, in Unix ms. */
+  rate?: number;
+  seekRevision?: number;
+  /** when `positionMs` was true, in unix ms. */
   positionAt: number;
   canSeek: boolean;
   canPrevious: boolean;
@@ -22,14 +24,14 @@ export interface MediaState {
   repeat: RepeatMode | null;
   canShuffle: boolean;
   canRepeat: boolean;
-  /** Cover art URL, or null when the app provides none. */
+  /** cover art url, or null when the app provides none. */
   artwork: string | null;
-  /** Every app playing or paused, and the one shown (its id). */
+  /** every app playing or paused, and the one shown (its id). */
   sources: MediaSource[];
   source: number;
 }
 
-/** Mirrors `MediaSource` in `src-tauri/src/media.rs`. */
+/** mirrors `MediaSource` in `src-tauri/src/media.rs`. */
 export interface MediaSource {
   id: number;
   playing: boolean;
@@ -46,7 +48,7 @@ export function onMedia(callback: (state: MediaState | null) => void): Promise<U
 }
 
 export const playPause = () => invoke<void>("media_play_pause");
-/** Shows and controls this source, as long as it exists. */
+/** shows and controls this source, as long as it exists. */
 export const select = (id: number) => invoke<void>("media_select", { id });
 export const next = () => invoke<void>("media_next");
 export const previous = () => invoke<void>("media_previous");

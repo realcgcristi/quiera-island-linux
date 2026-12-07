@@ -1,13 +1,13 @@
-//! The launcher's file index: every file and folder of the fixed drives,
+//! the launcher's file index: every file and folder of the fixed drives,
 //! walked in the background and searched in memory, so results come as you
-//! type. System folders, caches, build outputs and engine installs are left
-//! out: they would bury what people look for (on a game developer's PC, an
-//! Unreal Engine install alone is half a million files).
+//! type. system folders, caches, build outputs and engine installs are left
+//! out: they would bury what people look for (on a game developer's pc, an
+//! unreal engine install alone is half a million files).
 //!
-//! Names are packed in one string per index, not one allocation each: an
+//! names are packed in one string per index, not one allocation each: an
 //! entry costs about 50 bytes.
 //!
-//! The index is rebuilt every so often; a file made since then shows up at
+//! the index is rebuilt every so often; a file made since then shows up at
 //! the next rebuild.
 
 use std::path::{Path, PathBuf};
@@ -19,14 +19,14 @@ use serde::Serialize;
 
 use crate::{launcher, platform, protocol};
 
-/// Beyond this, the walk stops: the index stays light.
+/// beyond this, the walk stops: the index stays light.
 const MAX_ENTRIES: usize = 800_000;
-/// Rebuilt when the launcher opens on an index older than this.
+/// rebuilt when the launcher opens on an index older than this.
 const STALE_AFTER: Duration = Duration::from_secs(10 * 60);
-/// The first walk waits a little: Quiera's own start comes first.
+/// the first walk waits a little: quiera's own start comes first.
 const FIRST_WALK_DELAY: Duration = Duration::from_secs(5);
 
-/// Folders never walked, by name (any depth).
+/// folders never walked, by name (any depth).
 const SKIPPED: &[&str] = &[
     "node_modules",
     "__pycache__",
@@ -40,7 +40,7 @@ const SKIPPED: &[&str] = &[
     "$windows.~ws",
     "$winreagent",
 ];
-/// Folders never walked at a drive's root.
+/// folders never walked at a drive's root.
 const SKIPPED_AT_ROOT: &[&str] = &[
     "windows",
     "program files",
@@ -55,7 +55,7 @@ const SKIPPED_AT_ROOT: &[&str] = &[
     "tmp",
 ];
 
-/// A name inside the index's packed strings.
+/// a name inside the index's packed strings.
 #[derive(Clone, Copy)]
 struct Span {
     start: u32,
@@ -64,11 +64,11 @@ struct Span {
 
 struct Node {
     name: Span,
-    /// Lowercase name, what queries are matched against.
+    /// lowercase name, what queries are matched against.
     lower: Span,
-    /// Index of the folder it is in; `u32::MAX` for a drive.
+    /// index of the folder it is in; `u32::MAX` for a drive.
     parent: u32,
-    /// Last change, in seconds since 1970 (0 when unknown).
+    /// last change, in seconds since 1970 (0 when unknown).
     modified: u32,
     dir: bool,
 }
@@ -130,10 +130,10 @@ impl Index {
 
 static INDEX: LazyLock<RwLock<Index>> = LazyLock::new(RwLock::default);
 static WALKING: AtomicBool = AtomicBool::new(false);
-/// Bumped at each rebuild: a result from an older index opens nothing.
+/// bumped at each rebuild: a result from an older index opens nothing.
 static GENERATION: AtomicU32 = AtomicU32::new(0);
 
-/// Whether a folder is left out of the walk, by its name alone.
+/// whether a folder is left out of the walk, by its name alone.
 pub fn skipped(name: &str, at_root: bool) -> bool {
     let lower = name.to_lowercase();
     lower.starts_with('.')
@@ -141,10 +141,10 @@ pub fn skipped(name: &str, at_root: bool) -> bool {
         || (at_root && SKIPPED_AT_ROOT.contains(&lower.as_str()))
 }
 
-/// Whether a folder is generated rather than made by hand, by what it holds:
-/// a cache (`CACHEDIR.TAG`, which Rust's `target` folders carry), a Python
-/// environment (`pyvenv.cfg`), a Unity project's `Library` cache, or an
-/// Unreal Engine install.
+/// whether a folder is generated rather than made by hand, by what it holds:
+/// a cache (`CACHEDIR.TAG`, which rust's `target` folders carry), a python
+/// environment (`pyvenv.cfg`), a unity project's `Library` cache, or an
+/// unreal engine install.
 pub fn generated(dir: &Path, name: &str) -> bool {
     dir.join("CACHEDIR.TAG").exists()
         || dir.join("pyvenv.cfg").exists()
@@ -155,7 +155,7 @@ pub fn generated(dir: &Path, name: &str) -> bool {
         || (name.eq_ignore_ascii_case("engine") && dir.join("Build").join("Build.version").exists())
 }
 
-/// When an entry last changed (read with the folder listing on Windows: no
+/// when an entry last changed (read with the folder listing on windows: no
 /// extra disk access).
 fn modified(entry: &std::fs::DirEntry) -> u32 {
     entry
@@ -166,7 +166,7 @@ fn modified(entry: &std::fs::DirEntry) -> u32 {
         .map_or(0, |d| d.as_secs().min(u64::from(u32::MAX)) as u32)
 }
 
-/// What a query can ask for besides a name.
+/// what a query can ask for besides a name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Image,
@@ -175,7 +175,7 @@ pub enum Kind {
     Document,
 }
 
-/// A file's kind, from its extension.
+/// a file's kind, from its extension.
 pub fn kind_of(name: &str) -> Option<Kind> {
     let ext = name.rsplit_once('.')?.1;
     match ext {
@@ -189,7 +189,7 @@ pub fn kind_of(name: &str) -> Option<Kind> {
     }
 }
 
-/// The kind a (folded) word asks for: "images", "photo", "vidéos", "musique"…
+/// the kind a (folded) word asks for: "images", "photo", "vidéos", "musique"…
 pub fn kind_word(word: &str) -> Option<Kind> {
     match word {
         "image" | "images" | "img" | "photo" | "photos" | "capture" | "captures" | "screenshot"
@@ -201,7 +201,7 @@ pub fn kind_word(word: &str) -> Option<Kind> {
     }
 }
 
-/// Splits a folded query into the kind it asks for and the words to match.
+/// splits a folded query into the kind it asks for and the words to match.
 pub fn parse_query(query: &str) -> (Option<Kind>, Vec<&str>) {
     let mut kind = None;
     let mut words = Vec::new();
@@ -214,7 +214,7 @@ pub fn parse_query(query: &str) -> (Option<Kind>, Vec<&str>) {
     (kind, words)
 }
 
-/// Walks `roots` into a fresh index.
+/// walks `roots` into a fresh index.
 fn walk(roots: &[PathBuf]) -> Index {
     let mut index = Index::default();
     // (folder on disk, its node, whether it is a drive)
@@ -234,7 +234,7 @@ fn walk(roots: &[PathBuf]) -> Index {
             let Ok(kind) = entry.file_type() else {
                 continue;
             };
-            // Links and junctions could loop or repeat whole trees.
+            // links and junctions could loop or repeat whole trees.
             if kind.is_symlink() {
                 continue;
             }
@@ -254,7 +254,7 @@ fn walk(roots: &[PathBuf]) -> Index {
     index
 }
 
-/// Rebuilds the index in the background, unless a walk is already running.
+/// rebuilds the index in the background, unless a walk is already running.
 pub fn refresh() {
     if WALKING.swap(true, Ordering::Relaxed) {
         return;
@@ -262,7 +262,7 @@ pub fn refresh() {
     let spawned = std::thread::Builder::new()
         .name("quiera-files".into())
         .spawn(|| {
-            // Nobody waits on it: it gives way to everything else.
+            // nobody waits on it: it gives way to everything else.
             platform::lower_thread_priority();
             let started = Instant::now();
             let mut index = walk(&platform::fixed_drives());
@@ -282,7 +282,7 @@ pub fn refresh() {
     }
 }
 
-/// Builds the index a little after start.
+/// builds the index a little after start.
 pub fn start() {
     std::thread::spawn(|| {
         std::thread::sleep(FIRST_WALK_DELAY);
@@ -292,13 +292,13 @@ pub fn start() {
     });
 }
 
-/// Drops the index (file search turned off): its memory goes back.
+/// drops the index (file search turned off): its memory goes back.
 pub fn clear() {
     *INDEX.write().unwrap_or_else(|e| e.into_inner()) = Index::default();
     GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
-/// Rebuilds the index if it is old (called when the launcher opens).
+/// rebuilds the index if it is old (called when the launcher opens).
 pub fn refresh_if_stale() {
     if !crate::settings::get().launcher.index_files {
         return;
@@ -313,9 +313,9 @@ pub fn refresh_if_stale() {
     }
 }
 
-/// Lowercase and without accents, so "ecrire", "écrire" and "Écrire" read
+/// lowercase and without accents, so "ecrire", "écrire" and "écrire" read
 /// the same, whether the accent is part of the letter or a separate sign
-/// after it (how macOS and some downloads store names).
+/// after it (how macos and some downloads store names).
 pub fn fold(text: &str) -> String {
     text.chars()
         .flat_map(char::to_lowercase)
@@ -336,7 +336,7 @@ pub fn fold(text: &str) -> String {
         .collect()
 }
 
-/// How well a folded name answers folded query words, 0 for not at
+/// how well a folded name answers folded query words, 0 for not at
 /// all: every word must be in it; starting the name or a word scores more.
 pub fn score(name: &str, words: &[&str]) -> u32 {
     let mut total = 0;
@@ -355,28 +355,28 @@ pub fn score(name: &str, words: &[&str]) -> u32 {
             10
         };
     }
-    // Shorter names match more of what was typed.
+    // shorter names match more of what was typed.
     total * 100 / (name.chars().count() as u32 + 10)
 }
 
-/// Mirrors `FileHit` in `src/ipc/launcher.ts`.
+/// mirrors `FileHit` in `src/ipc/launcher.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FileHit {
-    /// The node's index, valid for this index only.
+    /// the node's index, valid for this index only.
     pub id: u32,
-    /// Which index it comes from.
+    /// which index it comes from.
     pub generation: u32,
-    /// Its icon (the shell's, a preview for images).
+    /// its icon (the shell's, a preview for images).
     pub icon: String,
     pub name: String,
-    /// The folder it is in, as people read it.
+    /// the folder it is in, as people read it.
     pub folder: String,
     pub dir: bool,
-    /// Last change, in seconds since 1970 (0 when unknown).
+    /// last change, in seconds since 1970 (0 when unknown).
     pub modified: u32,
 }
 
-/// The best matches for `query`, best first.
+/// the best matches for `query`, best first.
 pub fn search(query: &str, limit: usize) -> Vec<FileHit> {
     if !crate::settings::get().launcher.index_files {
         return Vec::new();
@@ -432,7 +432,7 @@ pub fn search(query: &str, limit: usize) -> Vec<FileHit> {
         .collect()
 }
 
-/// The full path of a search result, if its index is still the current one.
+/// the full path of a search result, if its index is still the current one.
 pub fn path_of(id: u32, generation: u32) -> Option<PathBuf> {
     if generation != GENERATION.load(Ordering::Relaxed) {
         return None;
@@ -440,7 +440,7 @@ pub fn path_of(id: u32, generation: u32) -> Option<PathBuf> {
     INDEX.read().unwrap_or_else(|e| e.into_inner()).path(id)
 }
 
-/// Whether the index has been built at least once.
+/// whether the index has been built at least once.
 pub fn ready() -> bool {
     INDEX
         .read()

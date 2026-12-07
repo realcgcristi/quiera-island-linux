@@ -1,5 +1,5 @@
-//! Quick controls: Wi-Fi and Bluetooth, the audio output, the master
-//! volume and each app's volume. The tab reads them while it is open; the
+//! quick controls: wi-fi and bluetooth, the audio output, the master
+//! volume and each app's volume. the tab reads them while it is open; the
 //! commands run off the main thread, as the system calls behind them can
 //! take a moment.
 
@@ -26,11 +26,11 @@ pub enum RadioKind {
     Bluetooth,
 }
 
-/// What the platform reads.
+/// what the platform reads.
 pub struct RawControls {
     pub radios: Vec<(RadioKind, bool)>,
     pub outputs: Vec<RawOutput>,
-    /// Level 0–100 and mute, when there is an output.
+    /// level 0–100 and mute, when there is an output.
     pub master: Option<(u8, bool)>,
     pub apps: Vec<RawApp>,
 }
@@ -51,7 +51,7 @@ pub struct RawApp {
     pub muted: bool,
 }
 
-/// Mirrors `Controls` in `src/ipc/controls.ts`.
+/// mirrors `Controls` in `src/ipc/controls.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Controls {
@@ -85,7 +85,7 @@ pub struct Level {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct App {
-    /// Stable for the app (from its path): what the commands take.
+    /// stable for the app (from its path): what the commands take.
     pub key: String,
     pub name: String,
     pub icon: String,
@@ -93,9 +93,9 @@ pub struct App {
     pub muted: bool,
 }
 
-/// App paths by key, so commands never take a path from the page.
+/// app paths by key, so commands never take a path from the page.
 static APPS: LazyLock<Mutex<HashMap<String, PathBuf>>> = LazyLock::new(Mutex::default);
-/// App icons (PNG) by key.
+/// app icons (png) by key.
 static ICONS: LazyLock<IconCache> = LazyLock::new(IconCache::default);
 
 fn key_of(path: &Path) -> String {
@@ -104,7 +104,7 @@ fn key_of(path: &Path) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// "Voicemeeter Input (VB-Audio Voicemeeter VAIO)": the endpoint's own
+/// "voicemeeter input (vb-audio voicemeeter vaio)": the endpoint's own
 /// description with its device, or the full name without one.
 fn described(o: &RawOutput) -> String {
     match o.desc.as_str() {
@@ -113,7 +113,7 @@ fn described(o: &RawOutput) -> String {
     }
 }
 
-/// Output names: the device's short name, unless another output shares it
+/// output names: the device's short name, unless another output shares it
 /// (the speakers and headphones of one sound card): then the full name,
 /// then the description with the device (virtual cables), then a number.
 pub fn output_names(outputs: &[RawOutput]) -> Vec<String> {
@@ -130,7 +130,7 @@ pub fn output_names(outputs: &[RawOutput]) -> Vec<String> {
                 .map_or_else(|| described(o), |(n, _)| n)
         })
         .collect();
-    // Still twins: number them.
+    // still twins: number them.
     let original = names.clone();
     for (i, name) in names.iter_mut().enumerate() {
         if original.iter().filter(|n| *n == name).count() > 1 {
@@ -154,7 +154,7 @@ fn build(raw: RawControls) -> Controls {
             default: o.default,
         })
         .collect();
-    // The one in use first: it is the one people look for.
+    // the one in use first: it is the one people look for.
     outputs.sort_by_key(|o| !o.default);
     let mut radios = raw.radios;
     radios.sort_by_key(|(kind, _)| *kind != RadioKind::Wifi);
@@ -228,7 +228,7 @@ pub async fn controls_set_app_mute(key: String, muted: bool) -> Result<(), Strin
     platform::set_app_mute(&app_path(&key)?, muted)
 }
 
-/// Serves an app's icon (`/<key>`), read from the shell once per app.
+/// serves an app's icon (`/<key>`), read from the shell once per app.
 pub fn serve_icon(path: &str, responder: tauri::UriSchemeResponder) {
     let key = path.trim_start_matches('/').to_owned();
     std::thread::spawn(move || {
@@ -242,7 +242,7 @@ pub fn serve_icon(path: &str, responder: tauri::UriSchemeResponder) {
                 .body(png),
             None => Response::builder()
                 .status(StatusCode::NOT_FOUND)
-                // Not cached by the web view: the icon may come later.
+                // not cached by the web view: the icon may come later.
                 .header(header::CACHE_CONTROL, "no-store")
                 .body(Vec::new()),
         };

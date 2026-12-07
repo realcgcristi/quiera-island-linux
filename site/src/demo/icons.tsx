@@ -1,4 +1,4 @@
-/** The app's own glyphs (src/modules/…/icons.tsx), plus a few for the page. */
+/** the app's own glyphs (src/modules/…/icons.tsx), plus a few for the page. */
 
 interface IconProps {
   size?: number;
@@ -225,7 +225,7 @@ export function ChevronIcon({ size = 14 }: IconProps) {
   );
 }
 
-/** A file's glyph in the launcher and the Shelf, by kind. */
+/** a file's glyph in the launcher and the shelf, by kind. */
 export function FileGlyph({ kind, size = 26 }: { kind: string; size?: number }) {
   const color =
     kind === "image" ? "#ff9f0a" : kind === "video" ? "#bf5af2" : kind === "music" ? "#ff375f" : "#0a84ff";

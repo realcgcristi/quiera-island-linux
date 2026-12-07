@@ -1,11 +1,11 @@
 /**
- * Quiera's languages. Texts live in one dictionary per language: `fr` is
+ * quiera's languages. texts live in one dictionary per language: `fr` is
  * the source, and `en` must have every entry (its type is `fr`'s), so a
- * text missing in English fails the build.
+ * text missing in english fails the build.
  *
- * The language is the setting's, or for "system" Windows' display
- * language (the web view's navigator.language): French for French,
- * English for everything else.
+ * the language is the setting's, or for "system" windows' display
+ * language (the web view's navigator.language): french for french,
+ * english for everything else.
  */
 import { useSettings, settingsNow } from "../settings/store";
 import type { Language } from "../ipc/settings";
@@ -22,17 +22,17 @@ export function resolveLang(setting: Language, system = navigator.language): Lan
 
 const DICTIONARIES: Record<Lang, Messages> = { fr, en };
 
-/** The texts in the current language, re-rendering when it changes. */
+/** the texts in the current language, re-rendering when it changes. */
 export function useT(): Messages {
   return DICTIONARIES[resolveLang(useSettings().general.language)];
 }
 
-/** The texts now, outside React. */
+/** the texts now, outside react. */
 export function tNow(): Messages {
   return DICTIONARIES[resolveLang(settingsNow().general.language)];
 }
 
-/** "fr-FR" or "en-GB": for dates, numbers and sorting. */
+/** "fr-fr" or "en-gb": for dates, numbers and sorting. */
 export function localeOf(lang: Lang): string {
   return lang === "fr" ? "fr-FR" : "en-GB";
 }

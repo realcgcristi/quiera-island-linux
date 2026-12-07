@@ -1,8 +1,8 @@
-//! Updates: Quiera looks for a new release on GitHub a minute after it
+//! updates: quiera looks for a new release on github a minute after it
 //! starts, then every six hours (when the settings allow), and says so on the
-//! island and in the tray menu. Installing downloads the new installer,
+//! island and in the tray menu. installing downloads the new installer,
 //! checks its signature against the key built into the app, and runs it;
-//! Quiera closes and comes back updated.
+//! quiera closes and comes back updated.
 
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
@@ -18,23 +18,23 @@ pub const STATUS_EVENT: &str = "updates://status";
 const FIRST_CHECK: Duration = Duration::from_secs(60);
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
-/// Mirrors `UpdateStatus` in `src/ipc/updates.ts`.
+/// mirrors `UpdateStatus` in `src/ipc/updates.ts`.
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub current: String,
-    /// The newer version found, if any.
+    /// the newer version found, if any.
     pub available: Option<String>,
     pub checking: bool,
     pub installing: bool,
-    /// Why the last check or install failed.
+    /// why the last check or install failed.
     pub error: Option<String>,
 }
 
 struct State {
     status: Status,
     update: Option<Update>,
-    /// The version already announced on the island, so it is said once.
+    /// the version already announced on the island, so it is said once.
     announced: Option<String>,
 }
 
@@ -50,7 +50,7 @@ fn state() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The newer version found, if any (for the tray menu).
+/// the newer version found, if any (for the tray menu).
 pub fn available() -> Option<String> {
     state().status.available.clone()
 }
@@ -63,9 +63,12 @@ fn changed(app: &AppHandle) {
     }
 }
 
-/// Starts the periodic check, on its own thread: it sleeps most of the time.
+/// starts the periodic check, on its own thread: it sleeps most of the time.
 pub fn start(app: &AppHandle) {
     state().status.current = app.package_info().version.to_string();
+    if cfg!(target_os = "linux") {
+        return;
+    }
     let app = app.clone();
     let spawned = std::thread::Builder::new()
         .name("quiera-updates".into())
@@ -83,8 +86,11 @@ pub fn start(app: &AppHandle) {
     }
 }
 
-/// Looks for a new version. `manual`: asked by the user, who sees errors.
+/// looks for a new version. `manual`: asked by the user, who sees errors.
 async fn check(app: &AppHandle, manual: bool) {
+    if cfg!(target_os = "linux") {
+        return;
+    }
     {
         let mut state = state();
         if state.status.checking || state.status.installing {
@@ -133,8 +139,8 @@ async fn check(app: &AppHandle, manual: bool) {
     }
 }
 
-/// Downloads, verifies and runs the new version's installer. On Windows the
-/// installer closes Quiera, updates it and starts it again.
+/// downloads, verifies and runs the new version's installer. on windows the
+/// installer closes quiera, updates it and starts it again.
 async fn install(app: &AppHandle) -> Result<(), String> {
     let update = {
         let mut state = state();
@@ -167,7 +173,7 @@ async fn install(app: &AppHandle) -> Result<(), String> {
         changed(app);
         return Err(e.to_string());
     }
-    // Where the installer does not close the app itself.
+    // where the installer does not close the app itself.
     app.restart();
 }
 
@@ -186,7 +192,7 @@ pub async fn updates_install(app: AppHandle) -> Result<(), String> {
     install(&app).await
 }
 
-/// The tray item: installs when a version is known, looks for one otherwise.
+/// the tray item: installs when a version is known, looks for one otherwise.
 pub fn tray_clicked(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -195,7 +201,7 @@ pub fn tray_clicked(app: &AppHandle) {
         } else {
             check(&app, true).await;
             if state().status.available.is_none() {
-                // Nothing new: the settings' About page says so.
+                // nothing new: the settings' about page says so.
                 crate::settings::open_window_at(&app, Some("about"));
             }
         }

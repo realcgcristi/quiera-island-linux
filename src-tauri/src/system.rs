@@ -1,4 +1,4 @@
-//! Reacts to what the system reports (see `platform::SystemEvent`): the
+//! reacts to what the system reports (see `platform::SystemEvent`): the
 //! island is re-placed when displays change or the session resumes, and the
 //! frontend is told when a fullscreen app takes over.
 
@@ -9,12 +9,12 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::island;
 use crate::platform::{self, SystemEvent};
 
-/// Latest fullscreen state, for a frontend that starts (or reloads) late.
+/// latest fullscreen state, for a frontend that starts (or reloads) late.
 static FULLSCREEN: AtomicBool = AtomicBool::new(false);
 
 pub const FULLSCREEN_EVENT: &str = "system://fullscreen";
 
-/// True while a fullscreen app covers the island's monitor.
+/// true while a fullscreen app covers the island's monitor.
 #[tauri::command]
 pub fn get_fullscreen() -> bool {
     FULLSCREEN.load(Ordering::Relaxed)

@@ -1,10 +1,10 @@
-//! Pure geometry for the island window: where it sits on a monitor and how
-//! the frontend's region rectangles map to physical pixels. No OS calls, so
+//! pure geometry for the island window: where it sits on a monitor and how
+//! the frontend's region rectangles map to physical pixels. no os calls, so
 //! everything here is unit-tested on every platform.
 
 use serde::Deserialize;
 
-/// A rectangle in physical (device) pixels.
+/// a rectangle in physical (device) pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PhysRect {
     pub x: i32,
@@ -13,7 +13,7 @@ pub struct PhysRect {
     pub height: i32,
 }
 
-/// A rectangle in the island window's CSS pixels, as the frontend sends it.
+/// a rectangle in the island window's css pixels, as the frontend sends it.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct LogicalRect {
     pub x: f64,
@@ -22,7 +22,7 @@ pub struct LogicalRect {
     pub height: f64,
 }
 
-/// The island window's rectangle on a monitor: `logical_size` scaled to the
+/// the island window's rectangle on a monitor: `logical_size` scaled to the
 /// monitor, centered horizontally and hanging from the monitor's top edge.
 pub fn island_window_rect(monitor: PhysRect, scale: f64, logical_size: (f64, f64)) -> PhysRect {
     let width = (logical_size.0 * scale).round() as i32;
@@ -35,7 +35,7 @@ pub fn island_window_rect(monitor: PhysRect, scale: f64, logical_size: (f64, f64
     }
 }
 
-/// The region rectangles in physical window pixels: scaled, rounded outwards
+/// the region rectangles in physical window pixels: scaled, rounded outwards
 /// so nothing drawn on a fractional edge is clipped, with empty or invalid
 /// rectangles dropped.
 pub fn region_to_physical(rects: &[LogicalRect], scale: f64) -> Vec<PhysRect> {

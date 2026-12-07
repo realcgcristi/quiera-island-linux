@@ -1,10 +1,10 @@
 /**
- * The accent colour drawn from the cover art: the island stays neutral and
- * the colour comes from the content (docs/02 §3.3). Saturation and lightness
+ * the accent colour drawn from the cover art: the island stays neutral and
+ * the colour comes from the content (docs/02 §3.3). saturation and lightness
  * are bounded so the accent reads on black and never shouts.
  */
 
-/** Used when the cover is grey or missing. */
+/** used when the cover is grey or missing. */
 export const NEUTRAL_ACCENT = "#ffffff";
 
 export function accentFromRgb(r: number, g: number, b: number): string {
@@ -31,7 +31,7 @@ export function rgbToHsl(r: number, g: number, b: number): [h: number, s: number
 }
 
 /**
- * Average of the cover's colourful pixels (near-black and near-white ones
+ * average of the cover's colourful pixels (near-black and near-white ones
  * say little about the cover's colour), weighted by saturation.
  */
 export function dominantColor(pixels: Uint8ClampedArray): [number, number, number] | null {
@@ -52,7 +52,7 @@ export function dominantColor(pixels: Uint8ClampedArray): [number, number, numbe
   return weight === 0 ? null : [r / weight, g / weight, b / weight];
 }
 
-/** Loads the cover and computes its accent; neutral on any failure. */
+/** loads the cover and computes its accent; neutral on any failure. */
 export function extractAccent(url: string): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();

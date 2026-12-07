@@ -1,18 +1,21 @@
-//! AI coding agents (Claude Code for now) on the island: what each session
+//! ai coding agents (claude code for now) on the island: what each session
 //! is doing, when one waits for its user, when one has finished; allowing
 //! or denying what it asks from the island; and going back to its window.
 //!
-//! Claude Code runs a command at each step of its work (its "hooks"). That
-//! command is Quiera itself, started with `--agent-event`: it reads what
-//! Claude Code sends, keeps the few fields the island shows, passes them on
-//! through the agents' pipe and exits at once. With Quiera closed, it exits
+//! claude code runs a command at each step of its work (its "hooks"). that
+//! command is quiera itself, started with `--agent-event`: it reads what
+//! claude code sends, keeps the few fields the island shows, passes them on
+//! through the agents' pipe and exits at once. with quiera closed, it exits
 //! just as fast and the agent never notices.
 //!
-//! A permission or a question asked is held for the island, which asks
-//! instead; Terminal sends it back to the agent's own window.
+//! a permission or a question asked is held for the island, which asks
+//! instead; terminal sends it back to the agent's own window.
 //!
-//! Nothing here reads a prompt or a file's content, and nothing about a
+//! nothing here reads a prompt or a file's content, and nothing about a
 //! session (project, command, file) is ever written to the log.
+
+#[cfg(target_os = "linux")]
+mod linux;
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -26,95 +29,94 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// The argument that starts Quiera as a hook, not as the app.
+/// the argument that starts quiera as a hook, not as the app.
 pub const EVENT_ARG: &str = "--agent-event";
-/// The argument that starts Quiera as Claude Code's status line: it reads
+/// the argument that starts quiera as claude code's status line: it reads
 /// the usage of the subscription's limits, and shows nothing.
 pub const STATUS_ARG: &str = "--agent-status";
 const USAGE_EVENT: &str = "agents://usage";
-/// How often Codex's own record of its limits is read.
+/// how often codex's own record of its limits is read.
 const READ_CODEX_EVERY: Duration = Duration::from_secs(60);
-/// Lines of a change shown on the island, at most.
+/// lines of a change shown on the island, at most.
 const MAX_DIFF_LINES: usize = 40;
 const SESSIONS_EVENT: &str = "agents://sessions";
-/// Claude Code is running, and Quiera could listen to it.
+/// claude code is running, and quiera could listen to it.
 const OFFER_EVENT: &str = "agents://offer";
 
-/// How often stale sessions are looked for.
+/// how often stale sessions are looked for.
 const SWEEP_EVERY: Duration = Duration::from_secs(60);
-/// No news from a working agent for this long: it was interrupted.
+/// no news from a working agent for this long: it was interrupted.
 const STALE_WORKING: Duration = Duration::from_secs(10 * 60);
-/// A tool still running (a build, tests) may stay silent longer.
+/// a tool still running (a build, tests) may stay silent longer.
 const STALE_TOOL: Duration = Duration::from_secs(60 * 60);
-/// A finished session stays in the list this long.
+/// a finished session stays in the list this long.
 const KEEP_DONE: Duration = Duration::from_secs(3 * 60 * 60);
 const MAX_SESSIONS: usize = 20;
-/// The latest steps kept per session, for the island to show and open.
+/// the latest steps kept per session, for the island to show and open.
 const MAX_ACTIONS: usize = 6;
-/// A permission held this long goes back to the terminal (Claude Code gives up at an hour).
+/// a permission held this long goes back to the terminal (claude code gives up at an hour).
 const HOLD_AT_MOST: Duration = Duration::from_secs(30 * 60);
-/// How often a held permission checks whether its user came back to the agent.
+/// how often a held permission checks whether its user came back to the agent.
 const HOLD_CHECK: Duration = Duration::from_millis(250);
-/// How often Quiera looks for Claude Code being started, while it could offer to listen.
+/// how often quiera looks for claude code being started, while it could offer to listen.
 const LOOK_FOR_CLAUDE: Duration = Duration::from_secs(10);
 
-/* ------------------------------------------------------------- Hook side */
 
-/// What travels from a hook to the island: never the prompt, never a file.
+/// what travels from a hook to the island: never the prompt, never a file.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Message {
-    /// The agent: "claude".
+    /// the agent: "claude".
     pub source: String,
-    /// The hook's event: "PreToolUse", "Stop"…
+    /// the hook's event: "pretooluse", "stop"…
     pub event: String,
     pub session: String,
     #[serde(default)]
     pub cwd: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<String>,
-    /// What the tool works on: a file's name, a command, a question.
+    /// what the tool works on: a file's name, a command, a question.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
-    /// The notification's type ("permission_prompt"…).
+    /// the notification's type ("permission_prompt"…).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
-    /// The window the agent runs in (a terminal, an editor).
+    /// the window the agent runs in (a terminal, an editor).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window: Option<i64>,
-    /// For a permission: the whole command, or the address.
+    /// for a permission: the whole command, or the address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
-    /// For a permission to edit: lines added and removed.
+    /// for a permission to edit: lines added and removed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub removed: Option<u32>,
-    /// What the step opens: a file's full path, an address, a search.
+    /// what the step opens: a file's full path, an address, a search.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
-    /// For a question asked (AskUserQuestion): the questions and their options.
+    /// for a question asked (askuserquestion): the questions and their options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub questions: Option<Vec<Question>>,
-    /// For a permission to change a file: the lines removed and added.
+    /// for a permission to change a file: the lines removed and added.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diff: Option<Vec<DiffLine>>,
-    /// From the status line: how much of each usage limit is used.
+    /// from the status line: how much of each usage limit is used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Vec<UsageWindow>>,
-    /// From the status line: how full the session's context window is (0-100).
+    /// from the status line: how full the session's context window is (0-100).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub context: Option<f64>,
-    /// For a permission: the agent offers to stop asking for this (Claude
-    /// Code's own "don't ask again" suggestions).
+    /// for a permission: the agent offers to stop asking for this (claude
+    /// code's own "don't ask again" suggestions).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub always: bool,
-    /// For a permission: a command that destroys or rewrites (rm -rf, a
+    /// for a permission: a command that destroys or rewrites (rm -rf, a
     /// forced push…): the island asks for a held press, never "always".
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub danger: bool,
 }
 
-/// Whether a shell command destroys or rewrites what cannot be brought
+/// whether a shell command destroys or rewrites what cannot be brought
 /// back: deleting folders, forced pushes, dropping tables, formatting…
 pub fn dangerous(command: &str) -> bool {
     let c = command.to_lowercase();
@@ -185,8 +187,8 @@ pub fn dangerous(command: &str) -> bool {
         || c.contains("invoke-expression")
 }
 
-/// One line of a change: "-" removed, "+" added, " " unchanged around it.
-/// Mirrors `AgentDiffLine` in `src/ipc/agents.ts`.
+/// one line of a change: "-" removed, "+" added, " " unchanged around it.
+/// mirrors `AgentDiffLine` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DiffLine {
     pub kind: String,
@@ -200,7 +202,7 @@ fn line(kind: &str, text: &str) -> DiffLine {
     }
 }
 
-/// What a replacement changes: the lines that differ, with one unchanged
+/// what a replacement changes: the lines that differ, with one unchanged
 /// line around them, as an editor's diff shows it.
 pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
     let old: Vec<&str> = old.lines().collect();
@@ -234,7 +236,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
     out
 }
 
-/// The whole change, cut to what the island shows.
+/// the whole change, cut to what the island shows.
 fn bounded(mut lines: Vec<DiffLine>) -> Option<Vec<DiffLine>> {
     if lines.len() > MAX_DIFF_LINES {
         lines.truncate(MAX_DIFF_LINES - 1);
@@ -243,23 +245,23 @@ fn bounded(mut lines: Vec<DiffLine>) -> Option<Vec<DiffLine>> {
     (!lines.is_empty()).then_some(lines)
 }
 
-/// One usage limit of an AI subscription: its length, how much of it is
-/// used, and when it starts again. Mirrors `AgentUsageWindow` in `src/ipc/agents.ts`.
+/// one usage limit of an ai subscription: its length, how much of it is
+/// used, and when it starts again. mirrors `AgentUsageWindow` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageWindow {
-    /// The limit's length: 300 for five hours, 10080 for a week.
+    /// the limit's length: 300 for five hours, 10080 for a week.
     pub minutes: u32,
     /// 0 to 100 (above once exceeded).
     pub used: f64,
-    /// Seconds since 1970.
+    /// seconds since 1970.
     pub resets_at: Option<u64>,
-    /// At the current pace, minutes until it is reached (before it resets).
+    /// at the current pace, minutes until it is reached (before it resets).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub full_in: Option<u32>,
 }
 
-/// Claude Code's `rate_limits` (status line input): its five-hour and
+/// claude code's `rate_limits` (status line input): its five-hour and
 /// weekly limits, or a gateway's spend limit.
 pub fn claude_usage(status: &Value) -> Vec<UsageWindow> {
     let Some(limits) = status.get("rate_limits") else {
@@ -293,7 +295,7 @@ pub fn claude_usage(status: &Value) -> Vec<UsageWindow> {
     .collect()
 }
 
-/// Codex's `rate_limits` (in its session record): a primary and a secondary
+/// codex's `rate_limits` (in its session record): a primary and a secondary
 /// limit, each with its own length (five hours, a week, a month…).
 pub fn codex_usage(limits: &Value) -> Vec<UsageWindow> {
     ["primary", "secondary"]
@@ -310,8 +312,8 @@ pub fn codex_usage(limits: &Value) -> Vec<UsageWindow> {
         .collect()
 }
 
-/// Run as Claude Code's status line: passes the usage of its limits to the
-/// island, and prints nothing (Claude Code shows no status line by default).
+/// run as claude code's status line: passes the usage of its limits to the
+/// island, and prints nothing (claude code shows no status line by default).
 pub fn run_status(source: &str) {
     let mut input = Vec::new();
     if std::io::stdin()
@@ -349,7 +351,7 @@ pub fn run_status(source: &str) {
     }
 }
 
-/// One answer Claude Code offers to a question.
+/// one answer claude code offers to a question.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuestionOption {
@@ -358,7 +360,7 @@ pub struct QuestionOption {
     pub description: Option<String>,
 }
 
-/// A question Claude Code asks its user. Mirrors `AgentQuestion` in `src/ipc/agents.ts`.
+/// a question claude code asks its user. mirrors `AgentQuestion` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Question {
@@ -370,8 +372,8 @@ pub struct Question {
     pub options: Vec<QuestionOption>,
 }
 
-/// The questions of an AskUserQuestion, cut for the island (the answer is
-/// given by position, so the hook answers with Claude Code's own words).
+/// the questions of an askuserquestion, cut for the island (the answer is
+/// given by position, so the hook answers with claude code's own words).
 fn questions_of(input: Option<&Value>) -> Option<Vec<Question>> {
     let list = input?.get("questions")?.as_array()?;
     let text = |v: &Value, key: &str, max: usize| {
@@ -410,8 +412,8 @@ fn questions_of(input: Option<&Value>) -> Option<Vec<Question>> {
     (!questions.is_empty() && questions.len() == list.len().min(4)).then_some(questions)
 }
 
-/// Run as a hook: reads the event on stdin, passes it on, and always
-/// succeeds, so the agent is never held up nor shown an error. For a
+/// run as a hook: reads the event on stdin, passes it on, and always
+/// succeeds, so the agent is never held up nor shown an error. for a
 /// permission, the island's answer, if it gives one, is printed for the agent.
 pub fn run_hook(source: &str) {
     let mut input = Vec::new();
@@ -429,7 +431,7 @@ pub fn run_hook(source: &str) {
         return;
     };
     let asks = message.event == "PermissionRequest";
-    // Where to come back to: looked for when it may be needed, not at every step.
+    // where to come back to: looked for when it may be needed, not at every step.
     if asks || matches!(message.event.as_str(), "SessionStart" | "UserPromptSubmit") {
         message.window = crate::platform::agent_window(&file_name(&message.cwd)).map(|w| w as i64);
     }
@@ -444,8 +446,8 @@ pub fn run_hook(source: &str) {
     }
 }
 
-/// The island's answer (`{"behavior":"allow","answers":[[0]]}`), as the
-/// agent reads it from a PermissionRequest hook. A question's answers go by
+/// the island's answer (`{"behavior":"allow","answers":[[0]]}`), as the
+/// agent reads it from a permissionrequest hook. a question's answers go by
 /// position: they are put back in the question's own words here, from the
 /// tool's input, so they always match what was asked; a typed answer goes
 /// as it is. "always" adds the agent's own "don't ask again" rules.
@@ -453,7 +455,7 @@ pub fn claude_output(reply: &str, event: &Value, source: &str) -> Option<String>
     let reply: Value = serde_json::from_str(reply).ok()?;
     let tool_input = event.get("tool_input");
     let asked = tool_input.and_then(|i| i.get("questions")).is_some();
-    // Codex takes a plain allow or deny: anything more fails closed.
+    // codex takes a plain allow or deny: anything more fails closed.
     let plain = source != "claude";
     let decision = match reply.get("behavior")?.as_str()? {
         "allow" => {
@@ -516,7 +518,7 @@ pub fn claude_output(reply: &str, event: &Value, source: &str) -> Option<String>
     Some(json!({ "hookSpecificOutput": { "hookEventName": "PermissionRequest", "decision": decision } }).to_string())
 }
 
-/// The text, cut to `max` characters.
+/// the text, cut to `max` characters.
 fn short(text: &str, max: usize) -> String {
     let line = text
         .lines()
@@ -535,7 +537,7 @@ fn cut(text: &str, max: usize) -> String {
     cut
 }
 
-/// A path's last part: "src/auth.ts" → "auth.ts".
+/// a path's last part: "src/auth.ts" -> "auth.ts".
 fn file_name(path: &str) -> String {
     path.rsplit(['/', '\\'])
         .find(|p| !p.is_empty())
@@ -543,7 +545,7 @@ fn file_name(path: &str) -> String {
         .to_owned()
 }
 
-/// Lines in a text, as an editor counts them.
+/// lines in a text, as an editor counts them.
 fn lines(text: &str) -> u32 {
     if text.is_empty() {
         0
@@ -552,7 +554,7 @@ fn lines(text: &str) -> u32 {
     }
 }
 
-/// The few fields of a Claude Code hook event the island shows.
+/// the few fields of a claude code hook event the island shows.
 pub fn extract(source: &str, event: &Value) -> Option<Message> {
     let text = |key: &str| event.get(key).and_then(Value::as_str);
     let name = text("hook_event_name")?;
@@ -592,7 +594,7 @@ pub fn extract(source: &str, event: &Value) -> Option<Message> {
             .map(str::to_owned),
         ..Message::default()
     };
-    // What the step can open from the island: kept in memory, never logged.
+    // what the step can open from the island: kept in memory, never logged.
     if matches!(name, "PreToolUse" | "PermissionRequest") {
         message.link = match message.tool.as_deref() {
             Some("Edit" | "MultiEdit" | "Write" | "Read") => {
@@ -604,7 +606,7 @@ pub fn extract(source: &str, event: &Value) -> Option<Message> {
             _ => None,
         };
     }
-    // What is asked, in full enough to decide on: shown on the island, never logged.
+    // what is asked, in full enough to decide on: shown on the island, never logged.
     if name == "PermissionRequest" {
         message.always = event
             .get("permission_suggestions")
@@ -612,7 +614,7 @@ pub fn extract(source: &str, event: &Value) -> Option<Message> {
             .is_some_and(|a| !a.is_empty());
         message.danger = matches!(message.tool.as_deref(), Some("Bash" | "PowerShell"))
             && field("command").is_some_and(dangerous);
-        // An edit counts the lines it changes, not the size of the blocks replaced.
+        // an edit counts the lines it changes, not the size of the blocks replaced.
         let count =
             |diff: &[DiffLine], kind: &str| diff.iter().filter(|l| l.kind == kind).count() as u32;
         match message.tool.as_deref() {
@@ -664,23 +666,22 @@ pub fn extract(source: &str, event: &Value) -> Option<Message> {
     Some(message)
 }
 
-/* ------------------------------------------------------------- Sessions */
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
-    /// Open, waiting for a first prompt.
+    /// open, waiting for a first prompt.
     Ready,
     Working,
-    /// Waiting for its user to allow something.
+    /// waiting for its user to allow something.
     Waiting,
-    /// Asking its user a question.
+    /// asking its user a question.
     Question,
     Done,
     Failed,
 }
 
-/// A permission the island asks for, the agent waiting. Mirrors
+/// a permission the island asks for, the agent waiting. mirrors
 /// `AgentRequest` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -691,60 +692,60 @@ pub struct Request {
     pub detail: Option<String>,
     pub added: Option<u32>,
     pub removed: Option<u32>,
-    /// A question to answer by picking options, instead of allowing.
+    /// a question to answer by picking options, instead of allowing.
     pub questions: Option<Vec<Question>>,
-    /// For a change to a file: its lines, removed and added.
+    /// for a change to a file: its lines, removed and added.
     pub diff: Option<Vec<DiffLine>>,
-    /// "Always allow" is offered (the agent's own suggestion, never for a danger).
+    /// "always allow" is offered (the agent's own suggestion, never for a danger).
     pub always: bool,
-    /// A command that destroys or rewrites: allowed only by a held press.
+    /// a command that destroys or rewrites: allowed only by a held press.
     pub danger: bool,
 }
 
-/// One step of a session: a file read, a page fetched, a command run.
-/// Mirrors `AgentAction` in `src/ipc/agents.ts`.
+/// one step of a session: a file read, a page fetched, a command run.
+/// mirrors `AgentAction` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Action {
     pub tool: String,
     pub target: Option<String>,
-    /// What it opens: a path, an address, a search.
+    /// what it opens: a path, an address, a search.
     pub link: Option<String>,
     pub failed: bool,
     pub at: u64,
 }
 
-/// Mirrors `AgentSession` in `src/ipc/agents.ts`.
+/// mirrors `AgentSession` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub id: String,
     pub agent: String,
-    /// The project's folder name.
+    /// the project's folder name.
     pub project: String,
     pub state: State,
     pub tool: Option<String>,
     pub target: Option<String>,
-    /// Since when (ms since 1970) it is in this state, or working on this turn.
+    /// since when (ms since 1970) it is in this state, or working on this turn.
     pub since: u64,
-    /// A permission waiting for an answer on the island.
+    /// a permission waiting for an answer on the island.
     pub request: Option<Request>,
-    /// Whether a click can bring its window back.
+    /// whether a click can bring its window back.
     pub can_focus: bool,
-    /// Its latest steps, newest first.
+    /// its latest steps, newest first.
     pub recent: Vec<Action>,
-    /// When it was first heard from (ms since 1970): the list keeps this order.
+    /// when it was first heard from (ms since 1970): the list keeps this order.
     pub created: u64,
-    /// How full its context window is (0-100), from the status line.
+    /// how full its context window is (0-100), from the status line.
     pub context: Option<f64>,
     #[serde(skip)]
     window: Option<i64>,
-    /// Its folder, where a new agent for the same project starts.
+    /// its folder, where a new agent for the same project starts.
     #[serde(skip)]
     cwd: String,
     #[serde(skip)]
     updated: u64,
-    /// A tool started and has not finished: a long build is not a silence.
+    /// a tool started and has not finished: a long build is not a silence.
     #[serde(skip)]
     tool_running: bool,
 }
@@ -758,7 +759,7 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-/// Applies one message; true when the list changed.
+/// applies one message; true when the list changed.
 pub fn apply(sessions: &mut Vec<Session>, message: Message, now: u64) -> bool {
     let at = sessions.iter().position(|s| s.id == message.session);
     if message.event == "SessionEnd" {
@@ -850,7 +851,7 @@ pub fn apply(sessions: &mut Vec<Session>, message: Message, now: u64) -> bool {
             session.tool_running = true;
         }
         "PermissionRequest" => {
-            // Asking a question goes through a permission too: it stays a question.
+            // asking a question goes through a permission too: it stays a question.
             session.state = if message.tool.as_deref() == Some("AskUserQuestion") {
                 State::Question
             } else {
@@ -890,13 +891,13 @@ pub fn apply(sessions: &mut Vec<Session>, message: Message, now: u64) -> bool {
         }
         _ => {}
     }
-    // The time it was last heard from alone does not change what is shown.
+    // the time it was last heard from alone does not change what is shown.
     let mut after = sessions[index].clone();
     after.updated = before.updated;
     after != before || at.is_none()
 }
 
-/// Settles sessions gone quiet; true when the list changed.
+/// settles sessions gone quiet; true when the list changed.
 pub fn sweep(sessions: &mut Vec<Session>, now: u64) -> bool {
     let quiet = |s: &Session| Duration::from_millis(now.saturating_sub(s.updated));
     let count = sessions.len();
@@ -923,29 +924,29 @@ pub fn sweep(sessions: &mut Vec<Session>, now: u64) -> bool {
     changed
 }
 
-/// The usage of each agent's limits, as last heard. Mirrors `AgentUsage` in `src/ipc/agents.ts`.
+/// the usage of each agent's limits, as last heard. mirrors `AgentUsage` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[derive(Deserialize)]
 pub struct Usage {
     pub agent: String,
     pub windows: Vec<UsageWindow>,
-    /// When it was last heard (ms since 1970): an old reading says so.
+    /// when it was last heard (ms since 1970): an old reading says so.
     #[serde(default)]
     pub updated: u64,
 }
 
 static USAGE: LazyLock<Mutex<Vec<Usage>>> = LazyLock::new(Mutex::default);
 
-/// Readings of each limit (agent, length) over the last hours: how fast it fills.
-/// Readings of one limit: when (ms since 1970), and how much was used.
+/// readings of each limit (agent, length) over the last hours: how fast it fills.
+/// readings of one limit: when (ms since 1970), and how much was used.
 type Readings = Vec<(u64, f64)>;
 static SAMPLES: LazyLock<Mutex<HashMap<(String, u32), Readings>>> = LazyLock::new(Mutex::default);
-/// How far back the pace is measured, and the least span it needs.
+/// how far back the pace is measured, and the least span it needs.
 const PACE_SPAN: Duration = Duration::from_secs(60 * 60);
 const PACE_MIN: Duration = Duration::from_secs(5 * 60);
 
-/// At this pace, minutes until the limit is reached; None when it is not
+/// at this pace, minutes until the limit is reached; none when it is not
 /// filling, or would reset first.
 pub fn full_in(samples: &[(u64, f64)], now: u64, resets_at: Option<u64>) -> Option<u32> {
     let &(t1, u1) = samples.last()?;
@@ -962,7 +963,7 @@ pub fn full_in(samples: &[(u64, f64)], now: u64, resets_at: Option<u64>) -> Opti
     (reset_in.is_none_or(|r| minutes < r)).then_some(minutes.min(u32::MAX as u64) as u32)
 }
 
-/// Records an agent's usage; true when what the island shows changed.
+/// records an agent's usage; true when what the island shows changed.
 fn set_usage(agent: &str, windows: Vec<UsageWindow>) -> bool {
     let now = now_ms();
     let mut samples = SAMPLES.lock().unwrap_or_else(|e| e.into_inner());
@@ -971,7 +972,7 @@ fn set_usage(agent: &str, windows: Vec<UsageWindow>) -> bool {
         .filter(|w| w.resets_at.is_none_or(|at| at * 1000 > now))
         .map(|mut w| {
             let list = samples.entry((agent.to_owned(), w.minutes)).or_default();
-            // A reset (the share fell): the pace starts over.
+            // a reset (the share fell): the pace starts over.
             if list.last().is_some_and(|&(_, used)| w.used < used) {
                 list.clear();
             }
@@ -1003,7 +1004,7 @@ fn set_usage(agent: &str, windows: Vec<UsageWindow>) -> bool {
     after != before
 }
 
-/// Where the last readings are kept between two starts (numbers only).
+/// where the last readings are kept between two starts (numbers only).
 fn usage_file(app: &AppHandle) -> Option<PathBuf> {
     app.path()
         .app_data_dir()
@@ -1021,7 +1022,7 @@ fn save_usage(app: &AppHandle) {
     }
 }
 
-/// The last readings, as they were before Quiera closed, without the
+/// the last readings, as they were before quiera closed, without the
 /// limits that have reset since.
 fn load_usage(app: &AppHandle) {
     let Some(text) = usage_file(app).and_then(|p| std::fs::read_to_string(p).ok()) else {
@@ -1055,14 +1056,14 @@ pub fn agents_usage() -> Vec<Usage> {
     USAGE.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Codex keeps its limits in its session records (`~/.codex/sessions`):
-/// the newest one's last word on them, read now and then. Only numbers are read.
+/// codex keeps its limits in its session records (`~/.codex/sessions`):
+/// the newest one's last word on them, read now and then. only numbers are read.
 fn read_codex_usage(app: &AppHandle) -> Option<Vec<UsageWindow>> {
     let home = match std::env::var_os("CODEX_HOME") {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
         _ => app.path().home_dir().ok()?.join(".codex"),
     };
-    // Year, month, day: the newest folder at each level.
+    // year, month, day: the newest folder at each level.
     let mut dir = home.join("sessions");
     for _ in 0..3 {
         dir = std::fs::read_dir(&dir)
@@ -1078,9 +1079,13 @@ fn read_codex_usage(app: &AppHandle) -> Option<Vec<UsageWindow>> {
         .filter(|e| e.path().extension().is_some_and(|x| x == "jsonl"))
         .max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok())?
         .path();
-    let text = std::fs::read(&newest).ok()?;
-    let tail = &text[text.len().saturating_sub(512 * 1024)..];
-    let tail = String::from_utf8_lossy(tail);
+    use std::io::{Seek, SeekFrom};
+    let mut file = std::fs::File::open(newest).ok()?;
+    let start = file.metadata().ok()?.len().saturating_sub(512 * 1024);
+    file.seek(SeekFrom::Start(start)).ok()?;
+    let mut tail = Vec::new();
+    file.take(512 * 1024).read_to_end(&mut tail).ok()?;
+    let tail = String::from_utf8_lossy(&tail);
     tail.lines()
         .rev()
         .filter(|l| l.contains("\"rate_limits\""))
@@ -1099,23 +1104,22 @@ fn sessions() -> std::sync::MutexGuard<'static, Vec<Session>> {
 }
 
 fn publish(app: &AppHandle) {
-    let list = sessions().clone();
+    let list = agents_sessions();
     let _ = app.emit(SESSIONS_EVENT, list);
 }
 
-/* ------------------------------------------------------------- Permissions */
 
-/// The user's answer to a permission, from the island.
+/// the user's answer to a permission, from the island.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Decision {
     Allow,
     Deny,
-    /// Answer in the terminal instead: its own question comes back.
+    /// answer in the terminal instead: its own question comes back.
     Terminal,
 }
 
-/// One question's answer: options picked (by position), or typed text.
+/// one question's answer: options picked (by position), or typed text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Pick {
@@ -1123,7 +1127,7 @@ pub enum Pick {
     Text(String),
 }
 
-/// An answer from the island: the decision, for a question the picks
+/// an answer from the island: the decision, for a question the picks
 /// (one per question), and whether to stop asking for this.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
@@ -1132,12 +1136,12 @@ pub struct Answer {
     pub always: bool,
 }
 
-/// The permissions waiting on the island, by request id.
+/// the permissions waiting on the island, by request id.
 static PENDING: LazyLock<Mutex<HashMap<u64, Sender<Answer>>>> = LazyLock::new(Mutex::default);
 static NEXT_REQUEST: AtomicU64 = AtomicU64::new(1);
 
-/// The reply sent back to the hook, which words it for Claude Code
-/// (`claude_output`). None: the question goes back to the terminal.
+/// the reply sent back to the hook, which words it for claude code
+/// (`claude_output`). none: the question goes back to the terminal.
 pub fn reply_json(answer: &Answer) -> Option<String> {
     match answer.decision {
         Decision::Allow => Some(match &answer.picked {
@@ -1151,7 +1155,7 @@ pub fn reply_json(answer: &Answer) -> Option<String> {
     .map(|v| v.to_string())
 }
 
-/// Whether picks answer these questions: one option each, or at least one
+/// whether picks answer these questions: one option each, or at least one
 /// where several are allowed, all among the options offered; or typed text.
 pub fn valid_picks(questions: &[Question], picked: &[Pick]) -> bool {
     questions.len() == picked.len()
@@ -1168,8 +1172,8 @@ pub fn valid_picks(questions: &[Question], picked: &[Pick]) -> bool {
         })
 }
 
-/// A permission or a question asked: the island asks instead, until its
-/// user answers (Terminal sends it back to the agent's own window), the
+/// a permission or a question asked: the island asks instead, until its
+/// user answers (terminal sends it back to the agent's own window), the
 /// agent gives up, or nobody answers for a long while.
 fn ask(app: &AppHandle, message: Message, alive: &dyn Fn() -> bool) -> Option<String> {
     let session_id = message.session.clone();
@@ -1185,7 +1189,7 @@ fn ask(app: &AppHandle, message: Message, alive: &dyn Fn() -> bool) -> Option<St
         always: message.always && !message.danger && message.source == "claude",
         danger: message.danger,
     };
-    // A question the island cannot show in full goes to the terminal.
+    // a question the island cannot show in full goes to the terminal.
     let unanswerable =
         message.tool.as_deref() == Some("AskUserQuestion") && request.questions.is_none();
     if unanswerable {
@@ -1208,7 +1212,7 @@ fn ask(app: &AppHandle, message: Message, alive: &dyn Fn() -> bool) -> Option<St
     publish(app);
 
     let started = Instant::now();
-    // Why it ended, for the log: never what was asked.
+    // why it ended, for the log: never what was asked.
     let back = Answer {
         decision: Decision::Terminal,
         picked: None,
@@ -1252,7 +1256,7 @@ fn set_request(session: &str, request: Option<Request>) {
     }
 }
 
-/// The island's answer to a permission, or to a question (`picked`: one
+/// the island's answer to a permission, or to a question (`picked`: one
 /// per question, options by position or typed text). `always`: stop asking
 /// for this, as the agent suggested (never for a danger).
 #[tauri::command]
@@ -1310,7 +1314,7 @@ pub fn agents_decide(
     sent
 }
 
-/// Opens what a session's step worked on: its file, its page, its search.
+/// opens what a session's step worked on: its file, its page, its search.
 #[tauri::command]
 pub fn agents_open(app: AppHandle, session: String, index: usize) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
@@ -1338,17 +1342,17 @@ pub fn agents_open(app: AppHandle, session: String, index: usize) -> Result<(), 
     .map_err(|e| e.to_string())
 }
 
-/// Brings a session's window (its terminal, its editor) to the front.
+/// brings a session's window (its terminal, its editor) to the front.
 #[tauri::command]
 pub fn agents_focus(id: String) -> bool {
-    let window = sessions()
+    let window = agents_sessions()
         .iter()
         .find(|s| s.id == id)
         .and_then(|s| s.window);
     window.is_some_and(|w| crate::platform::focus_window(w as isize))
 }
 
-/// Development aid: an answer sent through the pipe, as a test would click.
+/// development aid: an answer sent through the pipe, as a test would click.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DevDecide {
@@ -1360,14 +1364,14 @@ struct DevDecide {
     always: Option<bool>,
 }
 
-/// Development aid: open the island on a tab, as a test would by hovering.
+/// development aid: open the island on a tab, as a test would by hovering.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DevOpen {
     dev_open: String,
 }
 
-/// Development aid: the window found for a session, as a test checks it.
+/// development aid: the window found for a session, as a test checks it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DevWindow {
@@ -1470,6 +1474,8 @@ pub fn start(app: &AppHandle) {
         }
     });
     load_usage(app);
+    #[cfg(target_os = "linux")]
+    linux::watch(app);
     let handle = app.clone();
     std::thread::spawn(move || look_for_claude(&handle));
     let handle = app.clone();
@@ -1485,8 +1491,8 @@ pub fn start(app: &AppHandle) {
             std::thread::sleep(READ_CODEX_EVERY);
         }
     });
-    // Quiera moved (a new install folder), or listens to more than it did:
-    // the hooks follow. Not from a development build, which would point
+    // quiera moved (a new install folder), or listens to more than it did:
+    // the hooks follow. not from a development build, which would point
     // them at itself.
     if cfg!(debug_assertions) {
         return;
@@ -1520,7 +1526,7 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-/// Claude Code installed but not listened to: when it starts, the island
+/// claude code installed but not listened to: when it starts, the island
 /// offers to listen (once per run, and never again once answered).
 fn look_for_claude(app: &AppHandle) {
     std::thread::sleep(Duration::from_secs(5));
@@ -1545,12 +1551,18 @@ fn look_for_claude(app: &AppHandle) {
 
 #[tauri::command]
 pub fn agents_sessions() -> Vec<Session> {
-    sessions().clone()
+    let list = sessions().clone();
+    #[cfg(target_os = "linux")]
+    let list = {
+        let mut list = list;
+        linux::include(&mut list);
+        list
+    };
+    list
 }
 
-/* ------------------------------------------------------------- Claude Code's settings */
 
-/// The hook events Quiera listens to, and whether each is about a tool.
+/// the hook events quiera listens to, and whether each is about a tool.
 const CLAUDE_EVENTS: [(&str, bool); 10] = [
     ("SessionStart", false),
     ("UserPromptSubmit", false),
@@ -1568,12 +1580,12 @@ const CLAUDE_EVENTS: [(&str, bool); 10] = [
 pub enum Hooked {
     No,
     Yes,
-    /// Hooked, but to a Quiera that is no longer there.
+    /// hooked, but to a quiera that is no longer there.
     Elsewhere,
 }
 
-/// Quiera's hook: run with `--agent-event` (in its arguments for Claude
-/// Code, in its command line for Codex).
+/// quiera's hook: run with `--agent-event` (in its arguments for claude
+/// code, in its command line for codex).
 fn is_ours(hook: &Value) -> bool {
     hook.get("args")
         .and_then(Value::as_array)
@@ -1586,8 +1598,8 @@ fn is_ours(hook: &Value) -> bool {
             .is_some_and(|c| c.contains(EVENT_ARG))
 }
 
-/// The executable a hook runs: Claude Code's `command`, or the path quoted
-/// in Codex's PowerShell line.
+/// the executable a hook runs: claude code's `command`, or the path quoted
+/// in codex's powershell line.
 fn hook_exe(hook: &Value) -> Option<String> {
     let command = hook.get("command")?.as_str()?;
     if hook.get("args").is_some() {
@@ -1598,7 +1610,7 @@ fn hook_exe(hook: &Value) -> Option<String> {
     Some(command[start..end].to_owned())
 }
 
-/// Whether Claude Code's settings run Quiera, and this copy of it.
+/// whether claude code's settings run quiera, and this copy of it.
 pub fn hooked(config: &Value, exe: &str) -> Hooked {
     let ours: Vec<&Value> = config
         .get("hooks")
@@ -1620,21 +1632,35 @@ pub fn hooked(config: &Value, exe: &str) -> Hooked {
     }
 }
 
-/// Hooked differently than this Quiera would hook (another folder, fewer events).
+/// hooked differently than this quiera would hook (another folder, fewer events).
 pub fn outdated(config: &Value, exe: &str) -> bool {
     let mut current = config.clone();
     hook(&mut current, exe);
     let mut ours_now = config.clone();
     let mut ours_expected = current;
-    // Compare Quiera's part only: the user's hooks are the same in both.
+    // compare quiera's part only: the user's hooks are the same in both.
     keep_ours(&mut ours_now);
     keep_ours(&mut ours_expected);
     ours_now != ours_expected
 }
 
-/// The status line Quiera sets: a command any shell runs as it is (Claude
-/// Code runs it through Git Bash or PowerShell), so a path with forward
-/// slashes and no space (its short form). None when there is no such path.
+/// the status line quiera sets: a command any shell runs as it is (claude
+/// code runs it through git bash or powershell), so a path with forward
+/// slashes and no space (its short form). none when there is no such path.
+#[cfg(target_os = "linux")]
+fn quote(path: &str) -> String {
+    if path.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"/._-:".contains(&byte)) {
+        return path.to_owned();
+    }
+    format!("'{}'", path.replace('\'', "'\\''"))
+}
+
+#[cfg(target_os = "linux")]
+fn status_command(exe: &str) -> Option<String> {
+    Some(format!("{} {STATUS_ARG} claude", quote(exe)))
+}
+
+#[cfg(not(target_os = "linux"))]
 fn status_command(exe: &str) -> Option<String> {
     let path = crate::platform::short_path(exe)
         .unwrap_or_else(|| exe.to_owned())
@@ -1642,7 +1668,7 @@ fn status_command(exe: &str) -> Option<String> {
     (!path.contains(' ')).then(|| format!("{path} {STATUS_ARG} claude"))
 }
 
-/// Whether a status line is Quiera's.
+/// whether a status line is quiera's.
 fn is_our_status(config: &Value) -> bool {
     config
         .get("statusLine")
@@ -1671,7 +1697,7 @@ fn keep_ours(config: &mut Value) {
         json!({ "hooks": config.get("hooks").cloned().unwrap_or(json!({})), "statusLine": status });
 }
 
-/// Removes Quiera's hooks, and only those, leaving the rest as it was.
+/// removes quiera's hooks, and only those, leaving the rest as it was.
 pub fn unhook(config: &mut Value) {
     if is_our_status(config)
         && let Some(object) = config.as_object_mut()
@@ -1704,7 +1730,7 @@ pub fn unhook(config: &mut Value) {
     }
 }
 
-/// Adds Quiera's hooks (once: old ones are replaced).
+/// adds quiera's hooks (once: old ones are replaced).
 pub fn hook(config: &mut Value, exe: &str) {
     unhook(config);
     if !config.is_object() {
@@ -1722,10 +1748,10 @@ pub fn hook(config: &mut Value, exe: &str) {
             "type": "command",
             "command": exe,
             "args": [EVENT_ARG, "claude"],
-            // A permission waits for its user's answer on the island.
+            // a permission waits for its user's answer on the island.
             "timeout": if asks { 3600 } else { 10 },
         });
-        // In the background: the agent never waits for the island. Not a
+        // in the background: the agent never waits for the island. not a
         // permission (its answer is awaited), nor the end of a session
         // (which would not wait for it to run).
         if !asks && event != "SessionEnd" {
@@ -1741,7 +1767,7 @@ pub fn hook(config: &mut Value, exe: &str) {
         }
         list.as_array_mut().expect("an array").push(group);
     }
-    // The usage of the subscription's limits comes through the status line:
+    // the usage of the subscription's limits comes through the status line:
     // set only where the user has none of their own.
     if config.get("statusLine").is_none()
         && let Some(command) = status_command(exe)
@@ -1756,7 +1782,7 @@ fn current_exe() -> Option<String> {
         .map(|p| p.to_string_lossy().into_owned())
 }
 
-/// `settings.json` in Claude Code's folder (`CLAUDE_CONFIG_DIR`, or `~/.claude`).
+/// `settings.json` in claude code's folder (`CLAUDE_CONFIG_DIR`, or `~/.claude`).
 fn claude_settings_path(app: &AppHandle) -> Option<PathBuf> {
     let dir = match std::env::var_os("CLAUDE_CONFIG_DIR") {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
@@ -1765,7 +1791,7 @@ fn claude_settings_path(app: &AppHandle) -> Option<PathBuf> {
     Some(dir.join("settings.json"))
 }
 
-/// The settings, `None` when there is no file yet.
+/// the settings, `None` when there is no file yet.
 fn read_config(path: &Path) -> Result<Option<Value>, String> {
     match std::fs::read_to_string(path) {
         Ok(text) if text.trim().is_empty() => Ok(Some(json!({}))),
@@ -1777,7 +1803,7 @@ fn read_config(path: &Path) -> Result<Option<Value>, String> {
     }
 }
 
-/// Hooks Quiera into Claude Code, or out.
+/// hooks quiera into claude code, or out.
 fn set_claude(path: &Path, exe: &str, on: bool) -> Result<(), String> {
     write_config(path, |config| {
         if on {
@@ -1788,7 +1814,7 @@ fn set_claude(path: &Path, exe: &str, on: bool) -> Result<(), String> {
     })
 }
 
-/// Changes an agent's settings file. The file is kept once as it was
+/// changes an agent's settings file. the file is kept once as it was
 /// (`<name>.quiera-backup`), and replaced in one move, never half-written.
 fn write_config(path: &Path, change: impl FnOnce(&mut Value)) -> Result<(), String> {
     let dir = path.parent().ok_or("no folder")?;
@@ -1817,7 +1843,7 @@ fn write_config(path: &Path, change: impl FnOnce(&mut Value)) -> Result<(), Stri
     })
 }
 
-/// "on", "off", "missing" (no Claude Code), "unreadable" (its settings).
+/// "on", "off", "missing" (no claude code), "unreadable" (its settings).
 fn claude_status(app: &AppHandle) -> &'static str {
     let (Some(path), Some(exe)) = (claude_settings_path(app), current_exe()) else {
         return "missing";
@@ -1832,10 +1858,9 @@ fn claude_status(app: &AppHandle) -> &'static str {
     }
 }
 
-/* ------------------------------------------------------------- Codex's hooks */
 
-/// The Codex events Quiera listens to. Codex runs hooks through PowerShell
-/// on Windows, and caps the end of a session at 3 seconds.
+/// the codex events quiera listens to. codex runs hooks through powershell
+/// on windows, and caps the end of a session at 3 seconds.
 const CODEX_EVENTS: [&str; 7] = [
     "SessionStart",
     "UserPromptSubmit",
@@ -1846,8 +1871,14 @@ const CODEX_EVENTS: [&str; 7] = [
     "SessionEnd",
 ];
 
-/// The PowerShell line Codex runs: it hands the event to Quiera on stdin
-/// (PowerShell does not pass its own on), in UTF-8.
+/// the powershell line codex runs: it hands the event to quiera on stdin
+/// (powershell does not pass its own on), in utf-8.
+#[cfg(target_os = "linux")]
+fn codex_command(exe: &str) -> String {
+    format!("{} {EVENT_ARG} codex", quote(exe))
+}
+
+#[cfg(not(target_os = "linux"))]
 fn codex_command(exe: &str) -> String {
     format!(
         "[Console]::InputEncoding = [Text.UTF8Encoding]::new($false); $d = [Console]::In.ReadToEnd(); \
@@ -1855,7 +1886,7 @@ fn codex_command(exe: &str) -> String {
     )
 }
 
-/// Adds Quiera's hooks to Codex's `hooks.json` (once: old ones are replaced).
+/// adds quiera's hooks to codex's `hooks.json` (once: old ones are replaced).
 pub fn codex_hook(config: &mut Value, exe: &str) {
     unhook(config);
     if !config.is_object() {
@@ -1882,7 +1913,7 @@ pub fn codex_hook(config: &mut Value, exe: &str) {
     }
 }
 
-/// `hooks.json` in Codex's folder (`CODEX_HOME`, or `~/.codex`).
+/// `hooks.json` in codex's folder (`CODEX_HOME`, or `~/.codex`).
 fn codex_hooks_path(app: &AppHandle) -> Option<PathBuf> {
     let dir = match std::env::var_os("CODEX_HOME") {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
@@ -1891,7 +1922,7 @@ fn codex_hooks_path(app: &AppHandle) -> Option<PathBuf> {
     Some(dir.join("hooks.json"))
 }
 
-/// "on", "off", "missing" (no Codex), "unreadable" (its hooks file).
+/// "on", "off", "missing" (no codex), "unreadable" (its hooks file).
 fn codex_status(app: &AppHandle) -> &'static str {
     let (Some(path), Some(exe)) = (codex_hooks_path(app), current_exe()) else {
         return "missing";
@@ -1906,7 +1937,7 @@ fn codex_status(app: &AppHandle) -> &'static str {
     }
 }
 
-/// Mirrors `AgentsStatus` in `src/ipc/agents.ts`.
+/// mirrors `AgentsStatus` in `src/ipc/agents.ts`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
@@ -1922,7 +1953,7 @@ pub fn agents_status(app: AppHandle) -> Status {
     }
 }
 
-/// Hooks Quiera into an agent ("claude", the default, or "codex"), or out.
+/// hooks quiera into an agent ("claude", the default, or "codex"), or out.
 #[tauri::command]
 pub fn agents_connect(app: AppHandle, on: bool, agent: Option<String>) -> Result<Status, String> {
     let exe = current_exe().ok_or("missing")?;
@@ -1945,14 +1976,14 @@ pub fn agents_connect(app: AppHandle, on: bool, agent: Option<String>) -> Result
     Ok(agents_status(app))
 }
 
-/// Whether Windows is in Do Not Disturb (sounds stay quiet then).
+/// whether windows is in do not disturb (sounds stay quiet then).
 #[tauri::command]
 pub fn agents_quiet() -> bool {
     crate::platform::notifications_quiet()
 }
 
-/// A sound for an agent's news: "done", or "waiting" for its user. Not in
-/// Do Not Disturb, nor when the setting is off.
+/// a sound for an agent's news: "done", or "waiting" for its user. not in
+/// do not disturb, nor when the setting is off.
 #[tauri::command]
 pub fn agents_sound(kind: String) {
     if !crate::settings::get().agents.sound || crate::platform::notifications_quiet() {
@@ -1965,7 +1996,7 @@ pub fn agents_sound(kind: String) {
     crate::platform::play_system_sound(alias);
 }
 
-/// Lets the island take the keyboard (an answer to type), or gives it back.
+/// lets the island take the keyboard (an answer to type), or gives it back.
 #[tauri::command]
 pub fn agents_keyboard(app: AppHandle, take: bool) {
     if take {
@@ -1977,26 +2008,40 @@ pub fn agents_keyboard(app: AppHandle, take: bool) {
     }
 }
 
-/* ------------------------------------------------------------- Starting an agent */
 
-/// An agent's program on this PC: the native one, or npm's.
-fn find_agent(agent: &str, home: Option<&Path>) -> Option<PathBuf> {
+/// an agent's program on this pc: the native one, or npm's.
+pub(crate) fn find_agent(agent: &str, home: Option<&Path>) -> Option<PathBuf> {
+    #[cfg(windows)]
     let names = [format!("{agent}.exe"), format!("{agent}.cmd")];
+    #[cfg(not(windows))]
+    let names = [agent.to_owned()];
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default();
     if let Some(home) = home {
         dirs.push(home.join(".local").join("bin"));
+        #[cfg(target_os = "linux")]
+        dirs.extend([".bun/bin", ".npm-global/bin", ".cargo/bin"].map(|dir| home.join(dir)));
     }
     if let Some(appdata) = std::env::var_os("APPDATA") {
         dirs.push(PathBuf::from(appdata).join("npm"));
     }
-    names
-        .iter()
-        .find_map(|name| dirs.iter().map(|d| d.join(name)).find(|p| p.is_file()))
+    names.iter().find_map(|name| {
+        dirs.iter().map(|dir| dir.join(name)).find(|path| {
+            path.metadata().is_ok_and(|metadata| {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
+                }
+                #[cfg(not(unix))]
+                metadata.is_file()
+            })
+        })
+    })
 }
 
-/// Starts an agent ("claude" or "codex") on a task, in a new terminal, in
+/// starts an agent ("claude" or "codex") on a task, in a new terminal, in
 /// the folder of the latest session of that agent (else the user's folder).
 #[tauri::command]
 pub fn agents_launch(app: AppHandle, agent: String, task: String) -> Result<(), String> {

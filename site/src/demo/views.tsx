@@ -1,5 +1,5 @@
 /**
- * The island's views, rebuilt for the page from the app's own
+ * the island's views, rebuilt for the page from the app's own
  * (src/island, src/modules): same sizes, same layout, same styles.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -48,7 +48,6 @@ export const SIZES = {
   playerNoLyrics: [400, 176, 30] as Size,
 };
 
-/* ---------------------------------------------------------------- Shell */
 
 interface ShellProps {
   size: Size;
@@ -64,7 +63,7 @@ interface ShellProps {
   onDrop?: (e: React.DragEvent) => void;
 }
 
-/** The black body, its two flares into the screen edge, and the view inside. */
+/** the black body, its two flares into the screen edge, and the view inside. */
 export function Shell({ size, grow, viewKey, children, ...handlers }: ShellProps) {
   const [w, h, r] = size;
   return (
@@ -84,7 +83,6 @@ export function Shell({ size, grow, viewKey, children, ...handlers }: ShellProps
   );
 }
 
-/* ---------------------------------------------------------------- Tabs */
 
 export type Tab = "home" | "timer" | "calendar" | "agents" | "controls" | "mirror" | "notifications" | "shelf" | "clipboard";
 
@@ -100,7 +98,7 @@ export function TabBar({
   onSelect(tab: Tab): void;
 }) {
   const tr = useTr();
-  // As in the app: home, the timer, controls and the mirror always; the
+  // as in the app: home, the timer, controls and the mirror always; the
   // others once they hold something.
   const always: Tab[] = ["home", "timer", "controls", "mirror"];
   const tabs: { id: Tab; label: string; icon: ReactNode; badge?: number; count?: number }[] = [
@@ -139,9 +137,8 @@ export function TabBar({
   );
 }
 
-/* ---------------------------------------------------------------- Clock */
 
-/** The time, ticking; 0 until mounted, so the prerendered page and the first render agree. */
+/** the time, ticking; 0 until mounted, so the prerendered page and the first render agree. */
 export function useNow(intervalMs: number, active = true): number {
   const [now, setNow] = useState(0);
   useEffect(() => {
@@ -174,7 +171,6 @@ export function ClockPanel() {
   );
 }
 
-/* ---------------------------------------------------------------- Media */
 
 function Art({ track, size, radius }: { track: Track; size: number; radius: number }) {
   return <div className="media-art" style={{ width: size, height: size, borderRadius: radius, background: track.cover }} />;
@@ -202,7 +198,7 @@ function wordsSung(line: LyricLine, pos: number): number {
   return Math.min(line.words.length, Math.floor(((pos - line.start) / span) * line.words.length) + 1);
 }
 
-/** The compact pill while music plays: the word being sung. */
+/** the compact pill while music plays: the word being sung. */
 export function MediaActivity({ track, pos, playing }: { track: Track; pos: number; playing: boolean }) {
   let word = track.title;
   if (track.lyrics && playing) {
@@ -252,7 +248,7 @@ export function Player({
   shuffle: boolean;
   repeat: "off" | "all" | "track";
   actions: PlayerActions;
-  /** The apps playing, for the dots under the controls. */
+  /** the apps playing, for the dots under the controls. */
   sources: { app: string; playing: boolean }[];
   source: number;
   onSource(i: number): void;
@@ -349,7 +345,6 @@ function Lyrics({ lines, pos, onSeek }: { lines: LyricLine[]; pos: number; onSee
   );
 }
 
-/* ---------------------------------------------------------------- Launcher */
 
 function Letter({ letter, color, size = 26, radius = 7 }: { letter: string; color: string; size?: number; radius?: number }) {
   return (
@@ -502,7 +497,6 @@ function LaunchRowContent({ row, tr }: { row: LaunchRow; tr: Tr }) {
   }
 }
 
-/* ---------------------------------------------------------------- Notifications */
 
 export function notificationsSize(count: number): [number, number] {
   if (count === 0) return [380, 120];
@@ -583,14 +577,13 @@ export function NotificationPeek({ item }: { item: DemoNotification }) {
   );
 }
 
-/* ---------------------------------------------------------------- Controls */
 
 export function controlsSize(outputsOpen: boolean, apps: number): [number, number] {
   const rows = outputsOpen ? 3 : Math.min(apps, 3);
   return [460, 158 + 10 + 14 + 6 + rows * 34 + (rows - 1) * 6];
 }
 
-/** A slider shaped like a pill, dragged anywhere along it. */
+/** a slider shaped like a pill, dragged anywhere along it. */
 function PillSlider({
   level,
   muted,
@@ -740,7 +733,6 @@ export function Controls({
   );
 }
 
-/* ---------------------------------------------------------------- Shelf */
 
 export interface ShelfItem {
   id: number;
@@ -820,7 +812,7 @@ export function Shelf({
   );
 }
 
-/** Sending to a phone: in the demo, the code opens this site. */
+/** sending to a phone: in the demo, the code opens this site. */
 export function PhoneShare({ what, onBack }: { what: string; onBack(): void }) {
   const tr = useTr();
   const side = SITE_QR.size + 4;
@@ -850,7 +842,6 @@ export function PhoneShare({ what, onBack }: { what: string; onBack(): void }) {
   );
 }
 
-/* ---------------------------------------------------------------- Clipboard */
 
 export function clipboardSize(count: number): [number, number] {
   return count === 0 ? [380, 120] : [560, 150];
@@ -906,7 +897,6 @@ export function Clipboard({ items, copied, onCopy, onClear }: { items: ClipItem[
   );
 }
 
-/* ---------------------------------------------------------------- System peeks */
 
 export type SystemPeek =
   | { kind: "power"; level: number }
@@ -935,7 +925,7 @@ export function systemPeekSize(peek: SystemPeek): Size {
   }
 }
 
-/** Battery as a ring, filled to the level, as in the app; red when low. */
+/** battery as a ring, filled to the level, as in the app; red when low. */
 function BatteryRing({ battery }: { battery: number }) {
   const c = 2 * Math.PI * 12;
   return (

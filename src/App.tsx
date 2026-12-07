@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Island } from "./island/Island";
 
 export default function App() {
-  // The WebView's own context menu (reload, inspect…) has no place on the
+  // the webview's own context menu (reload, inspect…) has no place on the
   // island; it stays available in development.
   useEffect(() => {
     if (!import.meta.env.PROD) return;

@@ -2,7 +2,7 @@ interface IconProps {
   size?: number;
 }
 
-/** An open tray: the Shelf. */
+/** an open tray: the shelf. */
 export function TrayIcon({ size = 24 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -20,7 +20,7 @@ export function CloseIcon({ size = 24 }: IconProps) {
   );
 }
 
-/** A phone: sending to the phone. */
+/** a phone: sending to the phone. */
 export function PhoneIcon({ size = 24 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -30,7 +30,7 @@ export function PhoneIcon({ size = 24 }: IconProps) {
   );
 }
 
-/** An arrow out of a box: Windows' Share panel. */
+/** an arrow out of a box: windows' share panel. */
 export function ShareIcon({ size = 24 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

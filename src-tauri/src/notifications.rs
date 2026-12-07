@@ -1,8 +1,8 @@
-//! Notifications: each new one is announced on the island, and the recent
-//! ones are kept in the Notifications tab for the session. The list follows
+//! notifications: each new one is announced on the island, and the recent
+//! ones are kept in the notifications tab for the session. the list follows
 //! the notification centre: what is dismissed there leaves here too.
 //!
-//! Content stays in memory and out of the log.
+//! content stays in memory and out of the log.
 
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
@@ -22,7 +22,7 @@ pub const CHANGED_EVENT: &str = "notifications://changed";
 pub const ICON_SCHEME: &str = "quiera-notif";
 const MAX_ITEMS: usize = 50;
 
-/// A notification as the platform reads it.
+/// a notification as the platform reads it.
 pub struct RawNotification {
     pub id: u32,
     pub app_id: String,
@@ -35,11 +35,11 @@ pub struct RawNotification {
 
 pub enum NotificationEvent {
     Added(RawNotification),
-    /// Gone from the notification centre (dismissed, opened, expired).
+    /// gone from the notification centre (dismissed, opened, expired).
     Removed(u32),
 }
 
-/// Mirrors `NotificationItem` in `src/ipc/notifications.ts`.
+/// mirrors `NotificationItem` in `src/ipc/notifications.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NotificationItem {
@@ -48,7 +48,7 @@ pub struct NotificationItem {
     pub title: String,
     pub body: String,
     pub arrived_at: u64,
-    /// The app's icon URL.
+    /// the app's icon url.
     pub icon: Option<String>,
 }
 
@@ -60,7 +60,7 @@ struct Entry {
 #[derive(Default)]
 struct Store {
     entries: Vec<Entry>,
-    /// App icons, by a short key derived from the app id.
+    /// app icons, by a short key derived from the app id.
     icons: HashMap<String, Artwork>,
 }
 
@@ -70,7 +70,7 @@ fn store() -> std::sync::MutexGuard<'static, Store> {
     STORE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Which ids appeared and which left, between two looks at the centre.
+/// which ids appeared and which left, between two looks at the centre.
 pub fn diff(known: &HashSet<u32>, now: &[u32]) -> (Vec<u32>, Vec<u32>) {
     let current: HashSet<u32> = now.iter().copied().collect();
     let added = now
@@ -141,7 +141,7 @@ fn on_event(app: &AppHandle, event: NotificationEvent) {
         NotificationEvent::Added(raw) => {
             let item = store().add(raw);
             changed(app);
-            // Do not disturb: kept in the tab, not announced.
+            // do not disturb: kept in the tab, not announced.
             if platform::notifications_quiet() {
                 return;
             }
@@ -164,7 +164,7 @@ fn on_event(app: &AppHandle, event: NotificationEvent) {
     }
 }
 
-/// Empties the list (the notifications stay in Windows' centre).
+/// empties the list (the notifications stay in windows' centre).
 pub fn clear_all(app: &AppHandle) {
     store().entries.clear();
     changed(app);
@@ -180,7 +180,7 @@ pub fn notifications_items() -> Vec<NotificationItem> {
     store().items()
 }
 
-/// Opens the app that sent it; the notification is then done with.
+/// opens the app that sent it; the notification is then done with.
 #[tauri::command]
 pub fn notification_open(app: AppHandle, id: u32) -> Result<(), String> {
     let app_id = store()
@@ -194,7 +194,7 @@ pub fn notification_open(app: AppHandle, id: u32) -> Result<(), String> {
     Ok(())
 }
 
-/// Removes it here and from the notification centre.
+/// removes it here and from the notification centre.
 #[tauri::command]
 pub fn notification_dismiss(app: AppHandle, id: u32) {
     store().remove(id);
@@ -211,14 +211,14 @@ pub fn notifications_clear(app: AppHandle) {
     changed(&app);
 }
 
-/// Whether a link from a notification may be opened: web and mail only.
+/// whether a link from a notification may be opened: web and mail only.
 pub fn is_openable(url: &str) -> bool {
     ["https://", "http://", "mailto:"]
         .iter()
         .any(|scheme| url.len() > scheme.len() && url[..scheme.len()].eq_ignore_ascii_case(scheme))
 }
 
-/// Opens a link found in a notification, in the default browser.
+/// opens a link found in a notification, in the default browser.
 #[tauri::command]
 pub fn open_link(app: AppHandle, url: String) -> Result<(), String> {
     if !is_openable(&url) {
@@ -229,7 +229,7 @@ pub fn open_link(app: AppHandle, url: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Serves an app icon: `/<key>`.
+/// serves an app icon: `/<key>`.
 pub fn serve_icon(path: &str) -> Response<Vec<u8>> {
     let key = path.trim_start_matches('/');
     let icon = store().icons.get(key).cloned();
@@ -240,7 +240,7 @@ pub fn serve_icon(path: &str) -> Response<Vec<u8>> {
             .body(icon.bytes),
         None => Response::builder()
             .status(StatusCode::NOT_FOUND)
-            // Not cached by the web view: it may come later.
+            // not cached by the web view: it may come later.
             .header(header::CACHE_CONTROL, "no-store")
             .body(Vec::new()),
     };

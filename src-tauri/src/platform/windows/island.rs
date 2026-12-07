@@ -1,12 +1,12 @@
-//! Native window behaviour of the island on Windows.
+//! native window behaviour of the island on windows.
 //!
 //! - `WS_EX_NOACTIVATE`: clicking the island never takes focus from the app
 //!   the user is typing in.
 //! - `WS_EX_TOOLWINDOW` (and no `WS_EX_APPWINDOW`): no taskbar button, not in
-//!   Alt+Tab.
+//!   alt+tab.
 //! - `WS_EX_LAYERED`: required before a window region is set, otherwise the
 //!   region turns the window's transparent pixels opaque.
-//! - A window region (`SetWindowRgn`) limits drawing *and* hit-testing to the
+//! - a window region (`SetWindowRgn`) limits drawing *and* hit-testing to the
 //!   pill, so the rest of the window lets clicks through without any global
 //!   mouse hook.
 //! - `WS_EX_TRANSPARENT`, while the island is closed: the pill itself lets
@@ -42,12 +42,12 @@ fn hwnd(window: &WebviewWindow) -> Option<HWND> {
     }
 }
 
-/// The extended style the island needs, every unrelated bit kept.
+/// the extended style the island needs, every unrelated bit kept.
 fn island_ex_style(current: u32) -> u32 {
     (current | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0 | WS_EX_LAYERED.0) & !WS_EX_APPWINDOW.0
 }
 
-/// The island's window, for the system-event thread (0 when there is none).
+/// the island's window, for the system-event thread (0 when there is none).
 static ISLAND_HWND: AtomicIsize = AtomicIsize::new(0);
 
 pub fn island_hwnd() -> Option<HWND> {
@@ -57,7 +57,7 @@ pub fn island_hwnd() -> Option<HWND> {
     }
 }
 
-/// Applies the island's extended styles and puts it above other windows,
+/// applies the island's extended styles and puts it above other windows,
 /// without activating it.
 pub fn prepare_island_window(window: &WebviewWindow) {
     let Some(hwnd) = hwnd(window) else { return };
@@ -73,9 +73,9 @@ pub fn prepare_island_window(window: &WebviewWindow) {
     }
 }
 
-/// Puts the island back above other topmost windows (Task Manager, players
+/// puts the island back above other topmost windows (task manager, players
 /// in "always on top"…), and re-stamps its styles: the shell can drop
-/// NOACTIVATE or TOOLWINDOW from a topmost window on some Windows builds.
+/// noactivate or toolwindow from a topmost window on some windows builds.
 pub fn reassert_topmost() {
     let Some(hwnd) = island_hwnd() else { return };
     // SAFETY: a stale handle only makes these calls fail.
@@ -107,7 +107,7 @@ unsafe fn set_topmost(hwnd: HWND, extra: SET_WINDOW_POS_FLAGS) {
     }
 }
 
-/// Shows the window without activating it. Tauri's `show()` uses `SW_SHOW`,
+/// shows the window without activating it. tauri's `show()` uses `SW_SHOW`,
 /// which would take focus from the foreground app.
 pub fn show_island_window(window: &WebviewWindow) {
     let Some(hwnd) = hwnd(window) else { return };
@@ -117,8 +117,8 @@ pub fn show_island_window(window: &WebviewWindow) {
     }
 }
 
-/// Lets clicks go through the whole island (`true`), or lets it take them.
-/// Callable from any thread.
+/// lets clicks go through the whole island (`true`), or lets it take them.
+/// callable from any thread.
 pub fn set_island_click_through(on: bool) {
     let Some(hwnd) = island_hwnd() else { return };
     // SAFETY: a stale handle only makes these calls fail.
@@ -135,7 +135,7 @@ pub fn set_island_click_through(on: bool) {
     }
 }
 
-/// The pointer on the screen (physical pixels), and whether the left button
+/// the pointer on the screen (physical pixels), and whether the left button
 /// is down.
 pub fn pointer() -> Option<(i32, i32, bool)> {
     let mut at = POINT::default();
@@ -147,11 +147,11 @@ pub fn pointer() -> Option<(i32, i32, bool)> {
     }
 }
 
-/// Sets the window region to the union of `rects` (physical window pixels).
+/// sets the window region to the union of `rects` (physical window pixels).
 pub fn set_island_region(window: &WebviewWindow, rects: &[PhysRect]) {
     let Some(hwnd) = hwnd(window) else { return };
     // SAFETY: the regions are created and freed here; after a successful
-    // SetWindowRgn the system owns `region`, so it is only freed on failure.
+    // setwindowrgn the system owns `region`, so it is only freed on failure.
     unsafe {
         let region = CreateRectRgn(0, 0, 0, 0);
         for r in rects {

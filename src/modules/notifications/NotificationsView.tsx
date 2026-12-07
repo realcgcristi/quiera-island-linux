@@ -11,7 +11,7 @@ import "./notifications.css";
 
 const ignore = () => {};
 
-/** Text with its web links clickable (opened in the browser). */
+/** text with its web links clickable (opened in the browser). */
 export function Linked({ text }: { text: string }) {
   return (
     <>
@@ -37,7 +37,7 @@ export function Linked({ text }: { text: string }) {
   );
 }
 
-/** The app's icon, or its initial when it has none. */
+/** the app's icon, or its initial when it has none. */
 export function AppIcon({ item, size }: { item: Pick<NotificationItem, "app" | "icon">; size: number }) {
   const [failed, setFailed] = useState(false);
   return item.icon && !failed ? (
@@ -93,7 +93,7 @@ function Row({ item, now }: { item: NotificationItem; now: number }) {
   );
 }
 
-/** The Notifications tab: what arrived during this session. */
+/** the notifications tab: what arrived during this session. */
 export function NotificationsView() {
   const t = useT().notifications;
   const items = useNotifications();

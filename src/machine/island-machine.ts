@@ -1,11 +1,11 @@
 /**
- * The island's state machine: a pure `(state, event) → state` function.
+ * the island's state machine: a pure `(state, event) → state` function.
  *
- * It decides *what* the island shows, never *how* it moves: the shell derives
+ * it decides *what* the island shows, never *how* it moves: the shell derives
  * a target shape from the state and springs toward it, so a transition is not
  * a state and can be interrupted at any time.
  *
- * Timing (hover intent, grace, peek duration) lives in `controller.ts`, which
+ * timing (hover intent, grace, peek duration) lives in `controller.ts`, which
  * turns pointer input and timers into the events below.
  */
 import { primaryActivity, type Activity } from "./arbiter";
@@ -14,28 +14,28 @@ export type Surface = "hidden" | "idle" | "activity" | "peek" | "expanded" | "la
 
 export interface PeekState {
   id: string;
-  /** Its time is up, but the pointer is on the island: it leaves with the pointer. */
+  /** its time is up, but the pointer is on the island: it leaves with the pointer. */
   expired: boolean;
 }
 
-/** What the open panel shows: "home" is the player, or the clock without music. */
-export type Tab = "home" | "timer" | "calendar" | "agents" | "controls" | "mirror" | "shelf" | "clipboard" | "notifications";
+/** what the open panel shows: "home" is the player, or the clock without music. */
+export type Tab = "home" | "timer" | "calendar" | "agents" | "controls" | "mirror" | "shelf" | "clipboard" | "notifications" | "system" | "github" | "worldClock" | "weather" | "downloads" | "notes";
 
-/** The notification peek: opening the island over it leads to its tab. */
+/** the notification peek: opening the island over it leads to its tab. */
 export const NOTIFICATION_PEEK = "system:notification";
 
-/** The timer's live activity: opening the island over it leads to its tab. */
+/** the timer's live activity: opening the island over it leads to its tab. */
 export const TIMER_ACTIVITY = "timer";
 
-/** A meeting coming: its live activity and its reminder lead to the agenda. */
+/** a meeting coming: its live activity and its reminder lead to the agenda. */
 export const CALENDAR_ACTIVITY = "calendar";
 export const CALENDAR_PEEK = "calendar";
 
-/** AI agents at work, or waiting: their live activity and peeks lead to their tab. */
+/** ai agents at work, or waiting: their live activity and peeks lead to their tab. */
 export const AGENTS_ACTIVITY = "agents";
 export const AGENTS_PEEK = "agents";
 
-/** The tab that goes with a live activity, if one does. */
+/** the tab that goes with a live activity, if one does. */
 function tabOfActivity(id: string | undefined): Tab | null {
   if (id === TIMER_ACTIVITY) return "timer";
   if (id === CALENDAR_ACTIVITY) return "calendar";
@@ -48,11 +48,11 @@ export interface IslandState {
   hovered: boolean;
   open: boolean;
   tab: Tab;
-  /** Files are being dragged over the island. */
+  /** files are being dragged over the island. */
   dragging: boolean;
   peek: PeekState | null;
   activities: Activity[];
-  /** The launcher's search bar is open (and has the keyboard). */
+  /** the launcher's search bar is open (and has the keyboard). */
   launcher: boolean;
 }
 
@@ -92,19 +92,19 @@ export function reduce(state: IslandState, event: IslandEvent): IslandState {
     case "hover.end": {
       if (!state.hovered) return state;
       const peek = state.peek?.expired ? null : state.peek;
-      // Files still being dragged over it keep the island open.
+      // files still being dragged over it keep the island open.
       return { ...state, hovered: false, open: state.dragging, peek };
     }
 
     case "launcher.open":
-      // It replaces whatever shows, even over a fullscreen app.
+      // it replaces whatever shows, even over a fullscreen app.
       return { ...state, launcher: true, open: false, peek: null, dragging: false };
 
     case "launcher.close":
       return state.launcher ? { ...state, launcher: false } : state;
 
     case "press": {
-      // Opening starts at home, or on what the closed island was showing:
+      // opening starts at home, or on what the closed island was showing:
       // a notification, the timer, a meeting coming, an agent.
       if (!state.visible || state.open || state.launcher) return state;
       const tab: Tab =
@@ -125,7 +125,7 @@ export function reduce(state: IslandState, event: IslandEvent): IslandState {
       return state.open && state.tab !== event.tab ? { ...state, tab: event.tab } : state;
 
     case "drag.enter":
-      // Files on the way: open on the shelf, ready to catch them.
+      // files on the way: open on the shelf, ready to catch them.
       if (!state.visible) return state;
       return { ...state, dragging: true, open: true, tab: "shelf", peek: null };
 
@@ -134,11 +134,11 @@ export function reduce(state: IslandState, event: IslandEvent): IslandState {
       return { ...state, dragging: false, open: state.hovered };
 
     case "drag.drop":
-      // Stays open to show what landed; the controller closes it later.
+      // stays open to show what landed; the controller closes it later.
       return state.dragging ? { ...state, dragging: false } : state;
 
     case "peek.show":
-      // An open panel already shows everything; a peek would only flash over it.
+      // an open panel already shows everything; a peek would only flash over it.
       if (!state.visible || state.open || state.launcher) return state;
       return { ...state, peek: { id: event.id, expired: false } };
 

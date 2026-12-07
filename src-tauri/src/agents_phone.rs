@@ -1,10 +1,10 @@
-//! Answering an agent from the phone: a page on the local network, reached
-//! by a QR code, that lists the permissions waiting and allows or denies
-//! them. Off until the user shows the code; the link works for a few hours,
-//! only with its random token, and only on the same Wi-Fi.
+//! answering an agent from the phone: a page on the local network, reached
+//! by a qr code, that lists the permissions waiting and allows or denies
+//! them. off until the user shows the code; the link works for a few hours,
+//! only with its random token, and only on the same wi-fi.
 //!
-//! What a phone cannot do: allow a risky command (rm -rf, a forced push…),
-//! answer a question or approve a plan. Those stay on the PC.
+//! what a phone cannot do: allow a risky command (rm -rf, a forced push…),
+//! answer a question or approve a plan. those stay on the pc.
 
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -15,7 +15,7 @@ use serde_json::json;
 use crate::agents::{self, Decision};
 use crate::share::{self, PhoneLink};
 
-/// How long a phone stays linked.
+/// how long a phone stays linked.
 const LIFETIME: Duration = Duration::from_secs(8 * 60 * 60);
 
 struct Link {
@@ -29,7 +29,7 @@ fn link() -> std::sync::MutexGuard<'static, Option<Link>> {
     LINK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Links a phone: a new address (the old one stops working), as a QR code.
+/// links a phone: a new address (the old one stops working), as a qr code.
 #[tauri::command]
 pub fn agents_phone_start() -> Result<PhoneLink, String> {
     let (ip, port) = share::server_address()?;
@@ -50,13 +50,13 @@ pub fn agents_phone_start() -> Result<PhoneLink, String> {
     })
 }
 
-/// Unlinks the phone: its address stops working at once.
+/// unlinks the phone: its address stops working at once.
 #[tauri::command]
 pub fn agents_phone_stop() {
     *link() = None;
 }
 
-/// A permission as the phone shows it. Mirrors the page's script below.
+/// a permission as the phone shows it. mirrors the page's script below.
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneRequest {
@@ -64,13 +64,13 @@ pub struct PhoneRequest {
     pub agent: String,
     pub project: String,
     pub tool: Option<String>,
-    /// The command, the address, or the file.
+    /// the command, the address, or the file.
     pub what: Option<String>,
-    /// "allow" (the phone may answer), "pc" (risky, a question, a plan: on the PC).
+    /// "allow" (the phone may answer), "pc" (risky, a question, a plan: on the pc).
     pub answer: &'static str,
 }
 
-/// The permissions waiting now, as the phone shows them.
+/// the permissions waiting now, as the phone shows them.
 pub fn waiting() -> Vec<PhoneRequest> {
     agents::agents_sessions()
         .into_iter()
@@ -90,7 +90,7 @@ pub fn waiting() -> Vec<PhoneRequest> {
         .collect()
 }
 
-/// What the phone may do with a request: deny anything waiting; allow only
+/// what the phone may do with a request: deny anything waiting; allow only
 /// what is neither risky, nor a question, nor a plan.
 pub fn may_decide(id: u64, decision: Decision) -> bool {
     waiting()
@@ -98,7 +98,7 @@ pub fn may_decide(id: u64, decision: Decision) -> bool {
         .any(|r| r.id == id && (decision == Decision::Deny || r.answer == "allow"))
 }
 
-/// The answer to a request under `/a/`: its status, type and body. None
+/// the answer to a request under `/a/`: its status, type and body. none
 /// when the token is not the linked phone's (or it has expired).
 pub fn route(
     method: &str,
@@ -148,7 +148,7 @@ pub fn route(
     })
 }
 
-/// The phone's page: the requests waiting, refreshed every two seconds;
+/// the phone's page: the requests waiting, refreshed every two seconds;
 /// the phone vibrates when one arrives (where the browser lets it).
 fn page(french: bool) -> String {
     let t = |fr: &'static str, en: &'static str| if french { fr } else { en };

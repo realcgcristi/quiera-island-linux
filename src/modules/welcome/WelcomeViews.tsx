@@ -1,3 +1,4 @@
+import { LINUX } from "../../ipc/capabilities";
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Size } from "../../island/geometry";
@@ -8,9 +9,9 @@ import { useT } from "../../i18n";
 import { endWelcome } from "./store";
 import "./welcome.css";
 
-/** The compact pill while the welcome waits to be opened. */
+/** the compact pill while the welcome waits to be opened. */
 export const WELCOME_PILL_SIZE: Size = [270, 34, 17];
-/** The tour's panel, under the tab bar. */
+/** the tour's panel, under the tab bar. */
 export const WELCOME_SIZE: Size = [470, 150, 26];
 
 const icon = (d: ReactNode) => (
@@ -19,7 +20,7 @@ const icon = (d: ReactNode) => (
   </svg>
 );
 
-/** "Bienvenue sur Quiera · survole-moi". */
+/** "bienvenue sur quiera · survole-moi". */
 export function WelcomePill() {
   const t = useT().welcome;
   const hover = useSettings().general.openOnHover;
@@ -41,11 +42,11 @@ interface Step {
   text: ReactNode;
   icon: ReactNode;
   tint: string;
-  /** Under the text: the privacy step's switches. */
+  /** under the text: the privacy step's switches. */
   extra?: ReactNode;
 }
 
-/** A setting as a small switch-like chip, for the privacy step. */
+/** a setting as a small switch-like chip, for the privacy step. */
 function Chip({ on, label, onToggle }: { on: boolean; label: string; onToggle(): void }) {
   return (
     <button className={`welcome-chip ${on ? "welcome-chip--on" : ""}`} role="switch" aria-checked={on} onClick={onToggle}>
@@ -55,7 +56,7 @@ function Chip({ on, label, onToggle }: { on: boolean; label: string; onToggle():
   );
 }
 
-/** A first look at what the island does, then starting with Windows. */
+/** a first look at what the island does, then starting with windows. */
 export function WelcomeTour() {
   const messages = useT();
   const t = messages.welcome;
@@ -120,7 +121,7 @@ export function WelcomeTour() {
     },
     {
       title: s.privacy.title,
-      text: s.privacy.text,
+      text: LINUX ? s.privacy.linux : s.privacy.text,
       icon: icon(<path d="M12 3 5 6v5c0 4.5 3 8.3 7 9.5 4-1.2 7-5 7-9.5V6l-7-3Z" />),
       tint: "#5e5ce6",
       extra: (
@@ -130,18 +131,18 @@ export function WelcomeTour() {
             on={settings.media.lyrics}
             onToggle={() => updateSettings((s) => ({ ...s, media: { ...s.media, lyrics: !s.media.lyrics } })).catch(() => {})}
           />
-          <Chip
+          {!LINUX && <Chip
             label={s.privacy.updates}
             on={settings.general.checkUpdates}
             onToggle={() =>
               updateSettings((s) => ({ ...s, general: { ...s.general, checkUpdates: !s.general.checkUpdates } })).catch(() => {})
             }
-          />
+          />}
         </span>
       ),
     },
     {
-      title: s.startup.title,
+      title: LINUX ? s.startup.linux : s.startup.title,
       text: s.startup.text,
       icon: icon(<path d="M12 3v8M7.5 6.5a7 7 0 1 0 9 0" />),
       tint: "#32d74b",

@@ -1,7 +1,7 @@
-//! Is the foreground app fullscreen on the island's monitor? If so the
-//! island steps aside (games, videos, browsers in F11, presentations).
+//! is the foreground app fullscreen on the island's monitor? if so the
+//! island steps aside (games, videos, browsers in f11, presentations).
 //!
-//! The decision is a pure function of a few facts gathered from Win32, so it
+//! the decision is a pure function of a few facts gathered from win32, so it
 //! is unit-tested without any window.
 
 use windows::Win32::Foundation::{HWND, RECT};
@@ -18,18 +18,18 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsZoomed, WS_EX_TOOLWINDOW,
 };
 
-/// Facts about the foreground window that the decision needs.
+/// facts about the foreground window that the decision needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Foreground {
-    /// It is on the island's monitor and covers all of it.
+    /// it is on the island's monitor and covers all of it.
     pub covers_monitor: bool,
-    /// Maximized: a normal window, even when it covers the monitor (auto-hide taskbar).
+    /// maximized: a normal window, even when it covers the monitor (auto-hide taskbar).
     pub zoomed: bool,
-    /// The desktop, the taskbar, a tool window (Alt+Tab, flyouts) or Quiera itself.
+    /// the desktop, the taskbar, a tool window (alt+tab, flyouts) or quiera itself.
     pub ignored: bool,
 }
 
-/// `exclusive`: Windows itself reports an exclusive Direct3D app or
+/// `exclusive`: windows itself reports an exclusive direct3d app or
 /// presentation mode.
 pub fn is_fullscreen(foreground: Option<Foreground>, exclusive: bool) -> bool {
     if exclusive {
@@ -45,7 +45,7 @@ pub fn covers(window: RECT, monitor: RECT) -> bool {
         && window.bottom >= monitor.bottom
 }
 
-/// Window classes of the shell that may cover the monitor without being an app.
+/// window classes of the shell that may cover the monitor without being an app.
 const SHELL_CLASSES: [&str; 4] = [
     "Progman",
     "WorkerW",
@@ -53,9 +53,9 @@ const SHELL_CLASSES: [&str; 4] = [
     "Shell_SecondaryTrayWnd",
 ];
 
-/// Gathers the facts from Win32 and decides.
+/// gathers the facts from win32 and decides.
 pub fn foreground_is_fullscreen(island: HWND) -> bool {
-    // SAFETY: plain Win32 queries on window handles; a stale handle only
+    // SAFETY: plain win32 queries on window handles; a stale handle only
     // makes them fail, which reads as "not fullscreen".
     unsafe {
         let exclusive = SHQueryUserNotificationState()

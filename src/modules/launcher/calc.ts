@@ -1,11 +1,11 @@
 /**
- * A small calculator for the launcher: + − × ÷ ^ and parentheses, with a
- * dot or a comma for decimals ("3,5 * 2"). Null for anything that is not a
+ * a small calculator for the launcher: + − × ÷ ^ and parentheses, with a
+ * dot or a comma for decimals ("3,5 * 2"). null for anything that is not a
  * calculation, so typing an app name never shows a result.
  */
 export function calculate(input: string): number | null {
   const text = input.replace(/\s+/g, "");
-  // Digits and operators only, with at least one operator between numbers.
+  // digits and operators only, with at least one operator between numbers.
   if (!/^[\d.,+\-*/x×÷^()]+$/i.test(text) || !/\d[+\-*/x×÷^]|\)[+\-*/x×÷^(]|\d\(/i.test(text)) return null;
   let pos = 0;
 
@@ -54,7 +54,7 @@ export function calculate(input: string): number | null {
   function term(): number | null {
     let value = unary();
     while (value !== null) {
-      // Implicit product: "2(3+4)".
+      // implicit product: "2(3+4)".
       if (peek() === "(") {
         const right = unary();
         value = right === null ? null : value * right;
@@ -85,7 +85,7 @@ export function calculate(input: string): number | null {
   return result !== null && pos === text.length && Number.isFinite(result) ? result : null;
 }
 
-/** "1 234,5" in French, "1,234.5" in English: up to 10 decimals. */
+/** "1 234,5" in french, "1,234.5" in english: up to 10 decimals. */
 export function formatNumber(value: number, locale = "fr-FR"): string {
   return value.toLocaleString(locale, { maximumFractionDigits: 10 });
 }

@@ -1,4 +1,4 @@
-//! Detects WebView2 process failures so the island can recover instead of
+//! detects webview2 process failures so the island can recover instead of
 //! sitting frozen or blank at the top of the screen.
 
 use tauri::WebviewWindow;
@@ -24,14 +24,14 @@ fn classify(kind: COREWEBVIEW2_PROCESS_FAILED_KIND) -> Option<WebviewFailure> {
         | COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE => {
             Some(WebviewFailure::RendererGone)
         }
-        // Helper processes (GPU, utility…) restart on their own.
+        // helper processes (gpu, utility…) restart on their own.
         _ => None,
     }
 }
 
 pub fn watch_webview(window: &WebviewWindow, handler: impl Fn(WebviewFailure) + Send + 'static) {
     let result = window.with_webview(move |webview| {
-        // SAFETY: COM calls on the web view's own thread, inside with_webview.
+        // SAFETY: com calls on the web view's own thread, inside with_webview.
         unsafe {
             let core = match webview.controller().CoreWebView2() {
                 Ok(core) => core,
@@ -63,7 +63,7 @@ pub fn watch_webview(window: &WebviewWindow, handler: impl Fn(WebviewFailure) + 
     }
 }
 
-/// The island's own pages: the built app, or the development server.
+/// the island's own pages: the built app, or the development server.
 fn is_island_page(uri: &str) -> bool {
     [
         "http://tauri.localhost/",
@@ -75,12 +75,12 @@ fn is_island_page(uri: &str) -> bool {
     .any(|origin| uri.starts_with(origin))
 }
 
-/// Lets the island's mirror use the camera without a prompt (it would show
+/// lets the island's mirror use the camera without a prompt (it would show
 /// in the island's tiny window): the camera only, and only for the island's
-/// own pages. The mirror turns it on while its tab is open, and off after.
+/// own pages. the mirror turns it on while its tab is open, and off after.
 pub fn allow_island_camera(window: &WebviewWindow) {
     let result = window.with_webview(|webview| {
-        // SAFETY: COM calls on the web view's own thread, inside with_webview.
+        // SAFETY: com calls on the web view's own thread, inside with_webview.
         unsafe {
             let Ok(core) = webview.controller().CoreWebView2() else {
                 return;
@@ -107,7 +107,7 @@ pub fn allow_island_camera(window: &WebviewWindow) {
     }
 }
 
-/// Low memory while the island is closed: WebView2 trims what it can (its
+/// low memory while the island is closed: webview2 trims what it can (its
 /// caches, released graphics memory) and comes back on the next change.
 pub fn set_webview_memory_low(window: &WebviewWindow, low: bool) {
     let level = if low {
@@ -116,7 +116,7 @@ pub fn set_webview_memory_low(window: &WebviewWindow, low: bool) {
         COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
     };
     let _ = window.with_webview(move |webview| {
-        // SAFETY: COM calls on the web view's own thread, inside with_webview.
+        // SAFETY: com calls on the web view's own thread, inside with_webview.
         unsafe {
             if let Ok(core) = webview
                 .controller()

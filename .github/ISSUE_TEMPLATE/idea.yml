@@ -1,11 +1,11 @@
-name: Idea / Idée
-description: Something Quiera could do. / Une chose que Quiera pourrait faire.
-labels: [idea]
+name: feature idea
+description: suggest something for the linux port
+labels: [enhancement]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: Your idea / Ton idée
-      description: What you would like, and when you would use it. / Ce que tu aimerais, et quand tu t'en servirais.
+      label: what would you like to see?
+      description: tell us what it would do and when you'd use it. examples or screenshots are welcome.
     validations:
       required: true

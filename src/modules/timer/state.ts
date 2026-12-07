@@ -1,7 +1,6 @@
 /**
- * The timer, as pure functions of the time: running until a moment, paused
- * with what is left, or ringing once it is over. Only one at a time: a new
- * one replaces it.
+ * the timer, as pure functions of the time: running until a moment, paused
+ * with what is left, or ringing once it is over.
  */
 export type Timer =
   | { phase: "running"; total: number; pomodoro: boolean; endsAt: number }
@@ -18,7 +17,7 @@ export function leftAt(timer: Timer, now: number): number {
   return 0;
 }
 
-/** 0 → 1 as the time runs out. */
+/** 0 -> 1 as the time runs out. */
 export function progressAt(timer: Timer, now: number): number {
   return timer.total > 0 ? 1 - leftAt(timer, now) / timer.total : 1;
 }

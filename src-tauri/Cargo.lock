@@ -3073,7 +3073,11 @@ dependencies = [
  "arboard",
  "chrono",
  "chrono-tz",
+ "gdkx11",
  "getrandom 0.3.4",
+ "gio",
+ "gtk",
+ "libc",
  "log",
  "png",
  "qrcode",
@@ -3088,10 +3092,12 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "ureq",
+ "webkit2gtk",
  "webview2-com",
  "windows 0.62.2",
  "windows-collections",
  "windows-core 0.62.2",
+ "x11rb",
 ]
 
 [[package]]

@@ -1,7 +1,11 @@
+import { LINUX_REPOSITORY, githubLogin, maintainers, type Maintainer } from "./maintainers";
+import { LINUX, fetchCapabilities, type LinuxStatus } from "../ipc/capabilities";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, Reorder } from "motion/react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { MODULES, OverviewIcon } from "../modules/system/Overview";
+import { openLauncher } from "../ipc/launcher";
 import { openLink } from "../ipc/notifications";
 import { checkForUpdates, getUpdateStatus, installUpdate, onUpdateStatus, type UpdateStatus } from "../ipc/updates";
 import { checkCalendarLink } from "../ipc/calendar";
@@ -19,7 +23,7 @@ import { tabFace } from "../island/TabBar";
 const ignore = () => {};
 const REPO = "https://github.com/quierapro/quiera-island";
 
-type Section = "general" | "tabs" | "calendar" | "agents" | "launcher" | "media" | "notifications" | "clipboard" | "peeks" | "about";
+type Section = "general" | "tabs" | "calendar" | "agents" | "launcher" | "media" | "notifications" | "clipboard" | "peeks" | "linux" | "overview" | "about";
 
 const SECTIONS: { id: Section; icon: ReactNode }[] = [
   { id: "general", icon: <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 12h2m12 0h2M12 4v2m0 12v2M6.3 6.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4m-8.6 8.6-1.4 1.4" /> },
@@ -31,6 +35,8 @@ const SECTIONS: { id: Section; icon: ReactNode }[] = [
   { id: "notifications", icon: <Icon d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 20.5a2.2 2.2 0 0 0 4 0" /> },
   { id: "clipboard", icon: <Icon d="M8.5 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.5M9 4h6v3H9V4Z" /> },
   { id: "peeks", icon: <Icon d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Zm9 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /> },
+  { id: "overview", icon: <OverviewIcon /> },
+  { id: "linux", icon: <Icon d="M4 5h16v11H4zM8 20h8m-4-4v4M7 9l2 2-2 2m4 0h5" /> },
   { id: "about", icon: <Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5v-5m0-3h.01" /> },
 ];
 
@@ -42,7 +48,7 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-/** One setting: its name, what it does, and its control. */
+/** one setting: its name, what it does, and its control. */
 function Row({
   title,
   description,
@@ -50,11 +56,11 @@ function Row({
   disabled = false,
   stacked = false,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
   disabled?: boolean;
-  /** The control goes under the text (wide controls). */
+  /** the control goes under the text (wide controls). */
   stacked?: boolean;
 }) {
   return (
@@ -98,7 +104,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-/** Applies one change to the settings; a save that fails shows a message. */
+/** applies one change to the settings; a save that fails shows a message. */
 function useSave() {
   const [error, setError] = useState<string | null>(null);
   const save = (change: (s: Settings) => Settings) => {
@@ -111,9 +117,9 @@ function useSave() {
 const NO_HOTKEY: Hotkey = { ctrl: false, alt: false, shift: false, win: false, key: 0, label: "", double: false };
 
 /**
- * A shortcut recorded from the keyboard: click, press the keys, release
- * them: what was held is the shortcut (a modifier alone too). Escape
- * cancels; the × takes it away. A key alone can be asked twice. Says when
+ * a shortcut recorded from the keyboard: click, press the keys, release
+ * them: what was held is the shortcut (a modifier alone too). escape
+ * cancels; the × takes it away. a key alone can be asked twice. says when
  * another app already holds it.
  */
 function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey: Hotkey): void }) {
@@ -128,7 +134,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
 
   useEffect(() => {
     if (!recording) return;
-    // The current shortcut lets its keys through meanwhile.
+    // the current shortcut lets its keys through meanwhile.
     setShortcutRecording(true);
     let best: Hotkey | null = null;
     let alone = false;
@@ -151,7 +157,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
         alone = true;
       }
     };
-    // Released: what was held is the shortcut.
+    // released: what was held is the shortcut.
     const up = (e: KeyboardEvent) => {
       e.preventDefault();
       if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
@@ -178,7 +184,7 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
     };
   }, [recording]);
 
-  // Once set: does Windows give it?
+  // once set: does windows give it?
   const key = `${value.ctrl}${value.alt}${value.shift}${value.win}${value.key}${value.double}`;
   useEffect(() => {
     if (!value.key) return;
@@ -221,8 +227,10 @@ function ShortcutRecorder({ value, onChange }: { value: Hotkey; onChange(hotkey:
 
 function General({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const [monitors, setMonitors] = useState<Monitor[]>([]);
+  const [passThrough, setPassThrough] = useState(!LINUX);
   useEffect(() => {
     getMonitors().then(setMonitors).catch(ignore);
+    if (LINUX) fetchCapabilities().then((caps) => setPassThrough(caps.passThrough === true)).catch(ignore);
   }, []);
   const t = useT().settings.general;
   const g = settings.general;
@@ -230,8 +238,8 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
   return (
     <>
       <Group>
-        <Row title={t.startup} description={t.startupHint}>
-          <Toggle label={t.startupLabel} on={g.startWithWindows} onChange={(on) => set({ startWithWindows: on })} />
+        <Row title={LINUX ? t.login : t.startup} description={t.startupHint}>
+          <Toggle label={LINUX ? t.loginLabel : t.startupLabel} on={g.startWithWindows} onChange={(on) => set({ startWithWindows: on })} />
         </Row>
         <Row title={t.language} description={t.languageHint}>
           <Choice
@@ -260,9 +268,11 @@ function General({ settings, save }: { settings: Settings; save: ReturnType<type
         <Row title={t.hover} description={t.hoverHint}>
           <Toggle label={t.hover} on={g.openOnHover} onChange={(on) => set({ openOnHover: on })} />
         </Row>
-        <Row title={t.passThrough} description={t.passThroughHint}>
-          <Toggle label={t.passThrough} on={g.passThrough} onChange={(on) => set({ passThrough: on })} />
-        </Row>
+        {passThrough && (
+          <Row title={t.passThrough} description={t.passThroughHint}>
+            <Toggle label={t.passThrough} on={g.passThrough} onChange={(on) => set({ passThrough: on })} />
+          </Row>
+        )}
         <Row title={t.islandShortcut} description={t.islandShortcutHint}>
           <ShortcutRecorder value={g.islandShortcut} onChange={(islandShortcut) => set({ islandShortcut })} />
         </Row>
@@ -293,26 +303,27 @@ function Grip() {
   );
 }
 
-/** The island's tabs: dragged into order, each shown or hidden. Home stays first. */
+/** the island's tabs: dragged into order, each shown or hidden. home stays first. */
 function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const messages = useT();
   const t = messages.settings.tabs;
   const saved = settings.tabs.order.join();
-  const arrange = () => orderTabs(settings.tabs.order).map((def) => def.id).filter((id) => id !== "home");
+  const arrange = () => orderTabs(settings.tabs.order, LINUX, LINUX && settings.github.enabled, LINUX).map((def) => def.id).filter((id) => id !== "home");
   const [order, setOrder] = useState<Tab[]>(arrange);
   const latest = useRef(order);
   latest.current = order;
-  // Changed elsewhere (another window): follow.
+  // changed elsewhere (another window): follow.
   useEffect(() => setOrder(arrange()), [saved]);
   const hidden = settings.tabs.hidden;
   const commit = () =>
     save((s) => {
-      // Ids this version does not know (a plugin's) keep their place at the end.
+      // ids this version does not know (a plugin's) keep their place at the end.
       const unknown = s.tabs.order.filter((id) => !TABS.some((def) => def.id === id));
       return { ...s, tabs: { ...s.tabs, order: ["home", ...latest.current, ...unknown] } };
     });
   const show = (id: Tab, on: boolean) =>
     save((s) => {
+      if (id === "system") return { ...s, tabs: { ...s.tabs, system: on } };
       const others = s.tabs.hidden.filter((h) => h !== id);
       return { ...s, tabs: { ...s.tabs, hidden: on ? others : [...others, id] } };
     });
@@ -331,7 +342,7 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
           {order.map((id) => {
             const def = TABS.find((d) => d.id === id)!;
             const { label, icon } = tabFace(id, messages.tabs, false);
-            const on = !hidden.includes(id);
+            const on = id === "system" ? settings.tabs.system : !hidden.includes(id);
             return (
               <Reorder.Item key={id} value={id} className="tab-row" onDragEnd={commit} whileDrag={{ scale: 1.02, boxShadow: "0 8px 24px rgba(0,0,0,0.5)", zIndex: 1 }}>
                 <span className="tab-row-grip" title={t.drag}>
@@ -353,7 +364,7 @@ function Tabs({ settings, save }: { settings: Settings; save: ReturnType<typeof 
   );
 }
 
-/** A secret link, recognisable but not shown whole: "Google · …a1b2". */
+/** a secret link, recognisable but not shown whole: "google · …a1b2". */
 function linkLabel(link: string): string {
   let host = "";
   try {
@@ -366,7 +377,7 @@ function linkLabel(link: string): string {
   return `${name} · …${end}`;
 }
 
-/** The calendars (secret iCal links) and the reminder. */
+/** the calendars (secret ical links) and the reminder. */
 function Calendar({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const t = useT().settings.calendar;
   const [link, setLink] = useState("");
@@ -446,7 +457,7 @@ function Calendar({ settings, save }: { settings: Settings; save: ReturnType<typ
   );
 }
 
-/** AI agents: hooking Quiera into Claude Code, or out; answering from the island. */
+/** ai agents: hooking quiera into claude code, or out; answering from the island. */
 function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
   const t = useT().settings.agents;
   const [status, setStatus] = useState<AgentsStatus | null>(null);
@@ -460,7 +471,7 @@ function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeo
   const change = (agent: "claude" | "codex", on: boolean) => {
     setBusy(true);
     setError(null);
-    // Chosen here: the island no longer needs to offer it.
+    // chosen here: the island no longer needs to offer it.
     if (agent === "claude" && !settings.agents.claudeAsked) save((s) => ({ ...s, agents: { ...s.agents, claudeAsked: true } }));
     connectAgent(agent, on)
       .then(setStatus)
@@ -532,7 +543,7 @@ function Agents({ settings, save }: { settings: Settings; save: ReturnType<typeo
   );
 }
 
-/** The QR code that links a phone to the agents' page, and a way to unlink it. */
+/** the qr code that links a phone to the agents' page, and a way to unlink it. */
 function PhonePairing({ disabled }: { disabled: boolean }) {
   const t = useT().settings.agents;
   const [link, setLink] = useState<PhoneLink | null>(null);
@@ -580,7 +591,7 @@ function Launcher({ settings, save }: { settings: Settings; save: ReturnType<typ
   const l = settings.launcher;
   const [held, setHeld] = useState<Shortcut | null>(null);
   useEffect(() => {
-    // The backend applies a new shortcut first: read what it holds after.
+    // the backend applies a new shortcut first: read what it holds after.
     const timer = setTimeout(() => getHeldShortcut().then(setHeld).catch(ignore), 250);
     return () => clearTimeout(timer);
   }, [l.enabled, l.shortcut]);
@@ -627,9 +638,17 @@ function Media({ settings, save }: { settings: Settings; save: ReturnType<typeof
   const seconds = (m.lyricsOffsetMs / 1000).toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
   return (
     <Group>
+      <Row title={t.songsV2} description={t.songsV2Hint}>
+        <Toggle label={t.songsV2} on={m.songsV2} onChange={(on) => set({ songsV2: on })} />
+      </Row>
       <Row title={t.lyrics} description={t.lyricsHint}>
         <Toggle label={t.lyrics} on={m.lyrics} onChange={(on) => set({ lyrics: on })} />
       </Row>
+      {m.songsV2 && (
+        <Row title={t.estimateWords} description={t.estimateWordsHint} disabled={!m.lyrics}>
+          <Toggle label={t.estimateWords} on={m.estimateWords} disabled={!m.lyrics} onChange={(on) => set({ estimateWords: on })} />
+        </Row>
+      )}
       <Row title={t.netease} disabled={!m.lyrics} description={t.neteaseHint}>
         <Toggle label={t.neteaseLabel} on={m.netease} disabled={!m.lyrics} onChange={(on) => set({ netease: on })} />
       </Row>
@@ -717,7 +736,7 @@ function Peeks({ settings, save }: { settings: Settings; save: ReturnType<typeof
   );
 }
 
-/** The update state, kept current by the backend's events. */
+/** the update state, kept current by the backend's events. */
 function useUpdateStatus(): UpdateStatus | null {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   useEffect(() => {
@@ -778,7 +797,7 @@ function Updates({ settings, save }: { settings: Settings; save: ReturnType<type
   );
 }
 
-/** Quiera's icon (`src-tauri/icons/source.svg`): the cloud of quiera.eu. */
+/** quiera's icon (`src-tauri/icons/source.svg`): the cloud of quiera.eu. */
 function AppLogo() {
   return (
     <svg className="about-mark" viewBox="0 0 64 64" role="img" aria-label="Quiera">
@@ -806,24 +825,158 @@ function About({ settings, save }: { settings: Settings; save: ReturnType<typeof
       <div className="about-version">{t.version(status?.current ?? "")}</div>
       <p className="about-text">{t.text}</p>
       <div className="about-links">
-        <button className="button" onClick={() => openLink(REPO).catch(ignore)}>
+        <button className="button" onClick={() => openLink(LINUX ? LINUX_REPOSITORY : REPO).catch(ignore)}>
           {t.source}
         </button>
-        <button className="button" onClick={() => openLink(`${REPO}/issues`).catch(ignore)}>
+        <button className="button" onClick={() => openLink(`${LINUX ? LINUX_REPOSITORY : REPO}/issues`).catch(ignore)}>
           {t.report}
         </button>
       </div>
       <div className="about-updates">
-        <Updates settings={settings} save={save} />
+        {!LINUX && <Updates settings={settings} save={save} />}
       </div>
     </div>
   );
 }
 
-const isSection = (s: string): s is Section => SECTIONS.some((x) => x.id === s);
+function OverviewSettings({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
+  const messages = useT();
+  const t = messages.settings.overview;
+  const label = messages.overview;
+  const names = { ...label, cpu: "CPU", gpu: "GPU" };
+  const display = (key: keyof Settings["overview"], on: boolean) =>
+    save((current) => ({ ...current, overview: { ...current.overview, [key]: on } }));
+  return (
+    <>
+      <Group>
+        <Row title={t.show} description={t.showHint}>
+          <Toggle label={t.show} on={settings.tabs.system}
+            onChange={(on) => save((current) => ({ ...current, tabs: { ...current.tabs, system: on } }))} />
+        </Row>
+        <Row title={t.logo}><Toggle label={t.logo} on={settings.overview.logo} onChange={(on) => display("logo", on)} /></Row>
+        <Row title={t.kernel}><Toggle label={t.kernel} on={settings.overview.kernel} onChange={(on) => display("kernel", on)} /></Row>
+        <Row title={label.uptime}><Toggle label={label.uptime} on={settings.overview.uptime} onChange={(on) => display("uptime", on)} /></Row>
+      </Group>
+      <Group title={t.metrics}>
+        {MODULES.map((metric) => (
+          <Row key={metric} title={names[metric]}>
+            <Toggle label={names[metric]} on={settings.overview[metric]} onChange={(on) => display(metric, on)} />
+          </Row>
+        ))}
+      </Group>
+    </>
+  );
+}
+
+function Linux({ settings, save }: { settings: Settings; save: ReturnType<typeof useSave>["save"] }) {
+  const t = useT().settings.linux;
+  const [username, setUsername] = useState(settings.github.username);
+  useEffect(() => setUsername(settings.github.username), [settings.github.username]);
+  const normalized = username.trim().replace(/^@/, "");
+  const invalid = normalized !== "" && !githubLogin(normalized);
+  const github = (patch: Partial<Settings["github"]>) => save((current) => ({
+    ...current, github: { ...current.github, ...patch },
+  }));
+  const applyUsername = () => {
+    if (!invalid && normalized !== settings.github.username) github({ username: normalized });
+  };
+  const [status, setStatus] = useState<LinuxStatus | null>(null);
+  const [profiles, setProfiles] = useState<Maintainer[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    maintainers().then((items) => {
+      if (live) setProfiles(items);
+    });
+    return () => { live = false; };
+  }, []);
+  const [checking, setChecking] = useState(true);
+  const [error, setError] = useState(false);
+  const check = () => {
+    setChecking(true);
+    setError(false);
+    fetchCapabilities()
+      .then(({ linux }) => {
+        if (linux) setStatus(linux);
+        else setError(true);
+      })
+      .catch(() => setError(true))
+      .finally(() => setChecking(false));
+  };
+  useEffect(check, []);
+  const available = (value: boolean | null) => value === null ? t.unknown : value ? t.available : t.unavailable;
+  return (
+    <>
+      <Group>
+        <Row title={t.edition} description={t.editionHint}>
+          <button className="button" onClick={() => openLauncher().catch(ignore)}>{t.launcher}</button>
+        </Row>
+        <Row title={t.session} description={status?.session === "XWayland" ? t.waylandHint : undefined}>
+          {status ? [status.desktop, status.session].filter(Boolean).join(" · ") : null}
+        </Row>
+      </Group>
+      <Group title={t.maintainers}>
+        {profiles ? profiles.map((profile) => (
+          <Row key={profile.login} title={
+            <span className="maintainer">
+              {profile.avatar && <img src={profile.avatar} alt="" width={36} height={36} decoding="async" />}
+              <span>
+                <span className="maintainer-name">{profile.name ?? profile.login}</span>
+                <span className="maintainer-handle">@{profile.login}</span>
+              </span>
+            </span>
+          }>
+            <button className="button" aria-label={t.profile(profile.login)}
+              onClick={() => openLink(`https://github.com/${profile.login}`).catch(ignore)}>
+              GitHub
+            </button>
+          </Row>
+        )) : <Row title={t.loadingMaintainers}><span aria-hidden="true" /></Row>}
+        <Row title={t.repository}>
+          <button className="button" onClick={() => openLink(LINUX_REPOSITORY).catch(ignore)}>GitHub</button>
+        </Row>
+      </Group>
+      <Group>
+        <Row title={t.github} description={t.githubHint}>
+          <Toggle label={t.github} on={settings.github.enabled} onChange={(on) => github({ enabled: on })} />
+        </Row>
+        {settings.github.enabled && (
+          <Row title={t.githubUser} description={invalid ? t.githubInvalid : undefined}>
+            <form className="github-form" onSubmit={(event) => {
+              event.preventDefault();
+              applyUsername();
+            }}>
+              <input aria-label={t.githubUser} aria-invalid={invalid} value={username}
+                maxLength={40} onChange={(event) => setUsername(event.target.value)} />
+              <button type="submit" className="button" disabled={invalid || normalized === settings.github.username}>{t.githubSave}</button>
+            </form>
+          </Row>
+        )}
+      </Group>
+      <Group title={t.integrations}>
+        <Row title={t.check} description={error ? t.error : undefined}>
+          <button className="button" disabled={checking} onClick={check}>{checking ? t.checking : t.refresh}</button>
+        </Row>
+        {status && <>
+          <Row title={t.media} description={t.mediaHint}>{status.players === null ? t.unavailable : t.players(status.players)}</Row>
+          <Row title={t.audio} description={t.audioHint}>{available(status.audio)}</Row>
+          <Row title="Wi-Fi" description="NetworkManager">{available(status.wifi)}</Row>
+          <Row title="Bluetooth" description="BlueZ">{available(status.bluetooth)}</Row>
+          <Row title={t.camera} description={status.cameraStack === false ? t.cameraHint : undefined}>
+            {available(status.camera && status.cameraStack !== false)}
+          </Row>
+          <Row title="Claude Code">{available(status.claude)}</Row>
+          <Row title="Codex">{available(status.codex)}</Row>
+          <Row title={t.terminal}>{available(status.terminal)}</Row>
+        </>}
+      </Group>
+    </>
+  );
+}
+
+const isSection = (s: string): s is Section => SECTIONS.some((x) => x.id === s && (LINUX ? s !== "notifications" : s !== "linux" && s !== "overview"));
 
 /**
- * The window's own title bar: drag it to move the window; minimize (to the
+ * the window's own title bar: drag it to move the window; minimize (to the
  * taskbar) and close, nothing else.
  */
 function TitleBar({ title }: { title: string }) {
@@ -861,7 +1014,7 @@ function TitleBar({ title }: { title: string }) {
 export function SettingsApp() {
   const settings = useSettings();
   const { save, error } = useSave();
-  // Opened on a section ("#about", from the tray's update item) or told to show one.
+  // opened on a section ("#about", from the tray's update item) or told to show one.
   const [section, setSection] = useState<Section>(() => {
     const asked = location.hash.slice(1);
     return isSection(asked) ? asked : "general";
@@ -873,7 +1026,7 @@ export function SettingsApp() {
     };
   }, []);
   const t = useT().settings;
-  // The window's title follows the language.
+  // the window's title follows the language.
   useEffect(() => {
     document.title = t.windowTitle;
   }, [t.windowTitle]);
@@ -884,7 +1037,7 @@ export function SettingsApp() {
       <div className="app">
       <nav className="nav">
         <div className="nav-title">{t.windowTitle}</div>
-        {SECTIONS.map((s) => (
+        {SECTIONS.filter((s) => isSection(s.id)).map((s) => (
           <button key={s.id} className={`nav-item ${s.id === section ? "nav-item--on" : ""}`} onClick={() => setSection(s.id)}>
             {s.id === section && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 550, damping: 42 }} />}
             <span className="nav-icon">{s.icon}</span>
@@ -905,6 +1058,8 @@ export function SettingsApp() {
             {section === "notifications" && <Notifications settings={settings} save={save} />}
             {section === "clipboard" && <Clipboard settings={settings} save={save} />}
             {section === "peeks" && <Peeks settings={settings} save={save} />}
+            {section === "overview" && <OverviewSettings settings={settings} save={save} />}
+            {section === "linux" && <Linux settings={settings} save={save} />}
             {section === "about" && <About settings={settings} save={save} />}
           </motion.div>
         </AnimatePresence>

@@ -1,11 +1,11 @@
-//! Bluetooth devices' batteries, read every 15 seconds from the properties
-//! Windows keeps for each device: whether it is connected, and its battery
-//! level (`DEVPKEY_Bluetooth_Battery`). A device that connects with a level
+//! bluetooth devices' batteries, read every 15 seconds from the properties
+//! windows keeps for each device: whether it is connected, and its battery
+//! level (`DEVPKEY_Bluetooth_Battery`). a device that connects with a level
 //! (keyboard, mouse, controller…) is announced with it, and so is one whose
-//! battery runs low. Headphones are left to the audio device peek, which
+//! battery runs low. headphones are left to the audio device peek, which
 //! already shows their battery when they become the output.
 //!
-//! Device names are shown on the island, never logged.
+//! device names are shown on the island, never logged.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use windows_collections::IIterable;
 use crate::peeks::{BluetoothKind, SystemPeek, battery_low};
 
 const EVERY: Duration = Duration::from_secs(15);
-/// After connecting, Windows may take a moment to learn the battery level.
+/// after connecting, windows may take a moment to learn the battery level.
 const BATTERY_WAIT: Duration = Duration::from_secs(60);
 
 const BLUETOOTH_CLASS: &str = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}";
@@ -35,7 +35,7 @@ const MEDIA_CLASS: &str = "4d36e96c-e325-11ce-bfc1-08002be10318";
 const AUDIO_ENDPOINT_CLASS: &str = "c166523c-fe0c-4a94-a586-f1a80cfbbf3e";
 const XBOX_CLASS: &str = "d61ca365-5af4-4486-998b-9db4734c6ca3";
 
-/// A Bluetooth device as read at one moment.
+/// a bluetooth device as read at one moment.
 struct Reading {
     container: GUID,
     name: String,
@@ -43,13 +43,13 @@ struct Reading {
     battery: Option<u8>,
 }
 
-/// What is remembered of a device between readings.
+/// what is remembered of a device between readings.
 struct Known {
     connected: bool,
     battery: Option<u8>,
-    /// Connected and waiting for a battery level, since then.
+    /// connected and waiting for a battery level, since then.
     announcing: Option<Instant>,
-    /// Headphones and speakers: their battery is shown with the audio output.
+    /// headphones and speakers: their battery is shown with the audio output.
     audio: bool,
     kind: BluetoothKind,
 }
@@ -61,7 +61,7 @@ pub fn start_bluetooth_watch(handler: impl Fn(SystemPeek) + Send + Sync + 'stati
     let spawned = std::thread::Builder::new()
         .name("quiera-bluetooth".into())
         .spawn(move || {
-            // SAFETY: COM for this thread's WinRT calls.
+            // SAFETY: com for this thread's winrt calls.
             let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
             crate::platform::lower_thread_priority();
             watch(&handler);
@@ -100,7 +100,7 @@ fn find(filter: &str, properties: &[&str]) -> Option<Vec<DeviceInformation>> {
     Some(found.into_iter().collect())
 }
 
-/// The Bluetooth devices that report a battery level, connected or not.
+/// the bluetooth devices that report a battery level, connected or not.
 fn read() -> Option<Vec<Reading>> {
     let filter = format!("System.Devices.ClassGuid:=\"{BLUETOOTH_CLASS}\"");
     let devices = find(&filter, &[BATTERY, CONNECTED, CONTAINER])?;
@@ -111,7 +111,7 @@ fn read() -> Option<Vec<Reading>> {
                 let container: GUID = lookup(d, CONTAINER)?;
                 let battery: Option<u8> = lookup(d, BATTERY);
                 let connected = lookup::<bool>(d, CONNECTED).unwrap_or(false);
-                // Only the device nodes that carry a battery level count.
+                // only the device nodes that carry a battery level count.
                 battery.or(connected.then_some(0))?;
                 Some(Reading {
                     container,
@@ -124,8 +124,8 @@ fn read() -> Option<Vec<Reading>> {
     )
 }
 
-/// What a device is, from the classes of the devices it is made of
-/// (a keyboard's container holds a Keyboard device…).
+/// what a device is, from the classes of the devices it is made of
+/// (a keyboard's container holds a keyboard device…).
 fn kind_of(container: GUID) -> (bool, BluetoothKind) {
     let filter = format!("System.Devices.ContainerId:=\"{{{container:?}}}\"");
     let classes: Vec<String> = find(&filter, &[CLASS])
@@ -153,7 +153,7 @@ fn watch(handler: &Handler) {
     let mut first = true;
     loop {
         if let Some(readings) = read() {
-            // Several device nodes can share a container: one entry each.
+            // several device nodes can share a container: one entry each.
             let mut by_container: HashMap<GUID, Reading> = HashMap::new();
             for r in readings {
                 let entry = by_container.entry(r.container).or_insert(Reading {
@@ -172,7 +172,7 @@ fn watch(handler: &Handler) {
                 let device = known.entry(container).or_insert_with(|| {
                     let (audio, kind) = kind_of(container);
                     Known {
-                        // At start, what is already connected is not news.
+                        // at start, what is already connected is not news.
                         connected: first && now.connected,
                         battery: now.battery,
                         announcing: None,
@@ -186,7 +186,7 @@ fn watch(handler: &Handler) {
                 if !now.connected {
                     device.announcing = None;
                 }
-                // Announced once its level is known, if it comes soon enough.
+                // announced once its level is known, if it comes soon enough.
                 if let (Some(since), Some(level)) = (device.announcing, now.battery) {
                     device.announcing = None;
                     if !device.audio && since.elapsed() < BATTERY_WAIT {

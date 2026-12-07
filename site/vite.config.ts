@@ -4,10 +4,10 @@ import react from "@vitejs/plugin-react";
 import { guidePages } from "./scripts/guide-pages.mjs";
 
 /**
- * The guides are static pages written at build time (scripts/prerender.mjs).
- * In development, the same pages are made on each request, so their links
+ * the guides are static pages written at build time (scripts/prerender.mjs).
+ * in development, the same pages are made on each request, so their links
  * work in `pnpm dev` too; so do the plain pages of public/ (legal notice,
- * privacy…), which Vite would otherwise answer with the home page.
+ * privacy…), which vite would otherwise answer with the home page.
  */
 function guidesInDevelopment(): Plugin {
   return {
@@ -41,7 +41,7 @@ function guidesInDevelopment(): Plugin {
   };
 }
 
-// Relative paths, so the built site works on GitHub Pages under /quiera-island/
+// relative paths, so the built site works on github pages under /quiera-island/
 // as well as on its own domain.
 export default defineConfig({
   plugins: [react(), guidesInDevelopment()],

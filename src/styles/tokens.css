@@ -1,6 +1,6 @@
-/* Design tokens. Values come from docs/02-decisions-design-fonctionnalites.md §3. */
+/* design tokens. values come from docs/02-decisions-design-fonctionnalites.md §3. */
 :root {
-  /* Exterior (Bloom-style shell) */
+  /* exterior (bloom-style shell) */
   --shell-compact: rgba(0, 0, 0, 0.82);
   --shell-expanded: rgba(0, 0, 0, 0.94);
   --shell-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
@@ -8,7 +8,7 @@
   --radius-compact: 18px;
   --radius-expanded: 28px;
 
-  /* Interior */
+  /* interior */
   --ink: #000000;
   --card: #121214;
   --card-hover: #1a1a1d;
@@ -23,7 +23,7 @@
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 }
 
-/* The island window is transparent: only the shell paints. */
+/* the island window is transparent: only the shell paints. */
 html,
 body {
   margin: 0;

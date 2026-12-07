@@ -1,8 +1,8 @@
-// Tells search engines that use IndexNow (Bing, Yandex, Seznam, Naver…) about
+// tells search engines that use indexnow (bing, yandex, seznam, naver…) about
 // every page of the live sitemap, so they crawl new and changed pages soon.
-// Run it after a deployment: pnpm indexnow
+// run it after a deployment: pnpm indexnow
 //
-// The key is public by design: public/<key>.txt proves the site is ours.
+// the key is public by design: public/<key>.txt proves the site is ours.
 const KEY = "8b3439daf89202eb9fbe90bf4729bd27";
 const site = (process.env.SITE_URL || "https://quiera.eu/").replace(/\/?$/, "/");
 const host = new URL(site).host;

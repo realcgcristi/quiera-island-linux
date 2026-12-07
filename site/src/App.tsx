@@ -5,11 +5,10 @@ import { LangContext, rootOf, useLang, useTr, type Lang, type Tr } from "./i18n"
 
 type Theme = "dark" | "system" | "light";
 
-// The demo is the page's heaviest part: it comes in its own file, and React keeps
-// its prerendered HTML on screen until that file has arrived.
+// the demo is the page's heaviest part: it comes in its own file, and react keeps
+// its prerendered html on screen until that file has arrived.
 const Demo = lazy(() => import("./demo/Demo").then((m) => ({ default: m.Demo })));
 
-/* ---------------------------------------------------------------- Bits */
 
 function Logo({ size = 34 }: { size?: number }) {
   return (
@@ -61,7 +60,7 @@ function scrollToId(e: React.MouseEvent, href: string) {
   window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
 }
 
-/** Fades sections in as they come into view. */
+/** fades sections in as they come into view. */
 function useReveal() {
   useEffect(() => {
     const items = document.querySelectorAll(".reveal");
@@ -81,7 +80,7 @@ function useReveal() {
   }, []);
 }
 
-/** The same page in the other language. */
+/** the same page in the other language. */
 function LangSwitch() {
   const lang = useLang();
   const other: Lang = lang === "fr" ? "en" : "fr";
@@ -98,7 +97,6 @@ function LangSwitch() {
   );
 }
 
-/* ---------------------------------------------------------------- Nav */
 
 const nav = (tr: Tr) => [
   { label: tr("Aperçu", "Preview"), href: "#demo" },
@@ -156,7 +154,6 @@ function Nav() {
   );
 }
 
-/* ---------------------------------------------------------------- Hero */
 
 function DownloadMenu() {
   const tr = useTr();
@@ -261,7 +258,7 @@ function Hero({ scene, onScene }: { scene: SceneId; onScene(id: SceneId): void }
           </div>
         </div>
         <div className="hero-demo" id="demo">
-          {/* Its own boundary: hydrated after the text, so the page answers sooner. */}
+          {/* its own boundary: hydrated after the text, so the page answers sooner. */}
           <Suspense>
             <Demo scene={scene} onScene={onScene} />
           </Suspense>
@@ -271,7 +268,6 @@ function Hero({ scene, onScene }: { scene: SceneId; onScene(id: SceneId): void }
   );
 }
 
-/* ---------------------------------------------------------------- Platforms */
 
 const PLATFORMS = ["Spotify", "Deezer", "Apple Music", "YouTube", "SoundCloud", "Tidal", "Windows 11"];
 
@@ -291,7 +287,6 @@ function PlatformBand() {
   );
 }
 
-/* ---------------------------------------------------------------- Features */
 
 const icon = (d: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -525,7 +520,6 @@ function Features({ onScene }: { onScene(id: SceneId): void }) {
   );
 }
 
-/* ---------------------------------------------------------------- Numbers */
 
 const numbers = (tr: Tr) => [
   { value: tr("7 Mo", "7 MB"), label: tr("pour l'appli", "for the app") },
@@ -548,7 +542,6 @@ function Numbers() {
   );
 }
 
-/* ---------------------------------------------------------------- FAQ */
 
 function Faq() {
   const lang = useLang();
@@ -576,9 +569,8 @@ function Faq() {
   );
 }
 
-/* ---------------------------------------------------------------- CTA, footer */
 
-/** The winget command, to copy; shown as coming soon until Microsoft accepts Quiera. */
+/** the winget command, to copy; shown as coming soon until microsoft accepts quiera. */
 function Winget() {
   const tr = useTr();
   const [copied, setCopied] = useState(false);
@@ -688,7 +680,7 @@ function ThemeSwitch({ theme, onTheme }: { theme: Theme; onTheme(t: Theme): void
   );
 }
 
-/** The most searched guides, linked from every page's footer: [French slug, English slug, French label, English label]. */
+/** the most searched guides, linked from every page's footer: [french slug, english slug, french label, english label]. */
 const popularGuides: [string, string, string, string][] = [
   ["meilleures-dynamic-island-windows", "best-dynamic-island-windows", "Meilleures Dynamic Island pour Windows", "Best Dynamic Island apps for Windows"],
   ["paroles-spotify-pc", "spotify-lyrics-pc", "Paroles Spotify sur PC", "Spotify lyrics on PC"],
@@ -786,7 +778,6 @@ function Footer({ theme, onTheme, onScene }: { theme: Theme; onTheme(t: Theme): 
   );
 }
 
-/* ---------------------------------------------------------------- App */
 
 function readTheme(): Theme {
   try {
@@ -799,7 +790,7 @@ function readTheme(): Theme {
 }
 
 export default function App({ lang }: { lang: Lang }) {
-  // The page is prerendered without a stored choice: read it once hydrated.
+  // the page is prerendered without a stored choice: read it once hydrated.
   const [theme, setTheme] = useState<Theme>("system");
   const themeRead = useRef(false);
   const [scene, setScene] = useState<SceneId>("veille");
@@ -809,7 +800,7 @@ export default function App({ lang }: { lang: Lang }) {
   useEffect(() => setTheme(readTheme()), []);
 
   useEffect(() => {
-    // The first pass would undo the theme the page's head script applied.
+    // the first pass would undo the theme the page's head script applied.
     if (!themeRead.current) {
       themeRead.current = true;
       return;

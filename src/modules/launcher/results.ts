@@ -12,10 +12,10 @@ export type Result =
   | { kind: "agent"; id: string; agent: "claude" | "codex"; task: string }
   | { kind: "settings"; id: string };
 
-/** Words that open Quiera's own settings. */
+/** words that open quiera's own settings. */
 const SETTINGS_WORDS = ["reglages", "parametres", "settings", "preferences", "quiera"];
 
-/** Whether the query asks for Quiera's settings ("régl", "paramètres"…). */
+/** whether the query asks for quiera's settings ("régl", "paramètres"…). */
 export function asksForSettings(query: string): boolean {
   const q = normalize(query).trim();
   return q.length >= 3 && SETTINGS_WORDS.some((word) => word.startsWith(q) || q.startsWith(word));
@@ -32,13 +32,13 @@ export function agentRequest(query: string): { agent: "claude" | "codex"; task: 
   return task ? { agent: match[1].toLowerCase() as "claude" | "codex", task } : null;
 }
 
-/** What fits in the window under the search bar. */
+/** what fits in the window under the search bar. */
 export const MAX_ROWS = 7;
-/** Apps shown at most, so files keep room. */
+/** apps shown at most, so files keep room. */
 const MAX_APPS = 3;
 
 /**
- * The list under the search bar: a timer or a calculation when the text is
+ * the list under the search bar: a timer or a calculation when the text is
  * one, the best apps, then files, and always a web search last.
  */
 export function compose(query: string, apps: LauncherApp[], files: FileHit[], usage: Record<string, number>): Result[] {

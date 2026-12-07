@@ -12,7 +12,7 @@ import "./shelf.css";
 
 const ignore = () => {};
 
-/** Moving this far with the button down starts dragging the item out. */
+/** moving this far with the button down starts dragging the item out. */
 const DRAG_THRESHOLD = 5;
 
 function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
@@ -24,7 +24,7 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
   const dragged = useRef(false);
   const [failed, setFailed] = useState(false);
 
-  // Prepared on hover so the drag starts without waiting. Without a
+  // prepared on hover so the drag starts without waiting. without a
   // thumbnail, the file itself stands in (works for images).
   const prepareIcon = () => {
     icon.current ??= shelf.dragIcon(item.id).catch(() => item.path);
@@ -52,7 +52,7 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
         dragged.current = true;
         start.current = null;
         prepareIcon();
-        // Copy, never move: dropping on a folder must not take the file away.
+        // copy, never move: dropping on a folder must not take the file away.
         icon
           .current!.then((iconPath) => startDrag({ item: [item.path], icon: iconPath, mode: "copy" }))
           .catch(ignore);
@@ -102,12 +102,12 @@ function Tile({ item, onShare }: { item: ShelfItem; onShare(): void }) {
   );
 }
 
-/** The Shelf tab: the files kept here, or where to drop them. */
+/** the shelf tab: the files kept here, or where to drop them. */
 export function ShelfView({ dragging }: { dragging: boolean }) {
   const t = useT().shelf;
   const items = useShelf();
   const row = useRef<HTMLDivElement>(null);
-  // The items being sent to a phone; those removed meanwhile drop out.
+  // the items being sent to a phone; those removed meanwhile drop out.
   const [sending, setSending] = useState<number[] | null>(null);
   const sent = sending && items.filter((i) => sending.includes(i.id));
 
@@ -163,7 +163,7 @@ export function ShelfView({ dragging }: { dragging: boolean }) {
       <div
         ref={row}
         className="shelf-row"
-        // A mouse wheel scrolls the row sideways.
+        // a mouse wheel scrolls the row sideways.
         onWheel={(e) => {
           if (row.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) row.current.scrollLeft += e.deltaY;
         }}

@@ -8,12 +8,12 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-/** Pixels per second; short overflows still take this long at least. */
+/** pixels per second; short overflows still take this long at least. */
 const SPEED = 30;
 const MIN_DURATION_S = 5;
 
 /**
- * One line of text that scrolls back and forth when it does not fit, and
+ * one line of text that scrolls back and forth when it does not fit, and
  * stays still when it does.
  */
 export function Marquee({ text, className }: { text: string; className?: string }) {

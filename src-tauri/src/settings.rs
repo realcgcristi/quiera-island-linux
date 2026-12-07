@@ -1,10 +1,10 @@
-//! Settings: what people choose in the settings window, kept in
+//! settings: what people choose in the settings window, kept in
 //! `settings.json` in the app's config folder and applied as soon as they
 //! change, without a restart.
 //!
-//! Every field has a default, so an older file (or one missing fields) still
+//! every field has a default, so an older file (or one missing fields) still
 //! loads; a file that cannot be read at all is set aside, not lost, and the
-//! defaults take over. Writes go to a temporary file first, then replace the
+//! defaults take over. writes go to a temporary file first, then replace the
 //! old one: a crash mid-write never leaves half a file.
 
 use std::path::{Path, PathBuf};
@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 pub const CHANGED_EVENT: &str = "settings://changed";
 const FILE: &str = "settings.json";
-/// Bumped when a field changes meaning; `migrate` brings older files up.
+/// bumped when a field changes meaning; `migrate` brings older files up.
 pub const VERSION: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -33,6 +33,8 @@ pub struct Settings {
     pub clipboard: Clipboard,
     pub peeks: Peeks,
     pub shelf: Shelf,
+    pub github: Github,
+    pub overview: Overview,
 }
 
 impl Default for Settings {
@@ -49,6 +51,8 @@ impl Default for Settings {
             clipboard: Clipboard::default(),
             peeks: Peeks::default(),
             shelf: Shelf::default(),
+            github: Github::default(),
+            overview: Overview::default(),
         }
     }
 }
@@ -56,7 +60,7 @@ impl Default for Settings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Motion {
-    /// Follows Windows' "Animation effects" setting.
+    /// follows windows' "animation effects" setting.
     #[default]
     System,
     Reduced,
@@ -67,28 +71,28 @@ pub enum Motion {
 #[serde(default, rename_all = "camelCase")]
 pub struct General {
     pub start_with_windows: bool,
-    /// The monitor's name; None for the primary monitor.
+    /// the monitor's name; none for the primary monitor.
     pub screen: Option<String>,
     pub hide_in_fullscreen: bool,
-    /// Opens the panel on hover; otherwise on click.
+    /// opens the panel on hover; otherwise on click.
     pub open_on_hover: bool,
-    /// Closed, the island lets clicks go to the window under it (a browser's
+    /// closed, the island lets clicks go to the window under it (a browser's
     /// tabs); it opens when the pointer rests on it.
     pub pass_through: bool,
-    /// Shows and hides the island from the keyboard.
+    /// shows and hides the island from the keyboard.
     #[serde(deserialize_with = "lenient_hotkey")]
     pub island_shortcut: Hotkey,
     pub motion: Motion,
-    /// Looks for a new version now and then (GitHub releases).
+    /// looks for a new version now and then (github releases).
     pub check_updates: bool,
     pub language: Language,
 }
 
-/// The interface's language.
+/// the interface's language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
-    /// Windows' display language: French for French, English otherwise.
+    /// windows' display language: french for french, english otherwise.
     #[default]
     System,
     Fr,
@@ -111,7 +115,7 @@ impl Default for General {
     }
 }
 
-/// The launcher's shortcut.
+/// the launcher's shortcut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum Shortcut {
     #[default]
@@ -125,7 +129,7 @@ pub enum Shortcut {
     AltQ,
 }
 
-/// A shortcut people record themselves: modifiers and one key (Windows'
+/// a shortcut people record themselves: modifiers and one key (windows'
 /// virtual-key code; 0 for none), with its name as they saw it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -136,7 +140,7 @@ pub struct Hotkey {
     pub win: bool,
     pub key: u32,
     pub label: String,
-    /// A key alone pressed twice in a row (Ctrl, Ctrl).
+    /// a key alone pressed twice in a row (ctrl, ctrl).
     pub double: bool,
 }
 
@@ -158,7 +162,7 @@ impl Hotkey {
     }
 }
 
-/// Ctrl+Alt+I.
+/// ctrl+alt+i.
 impl Default for Hotkey {
     fn default() -> Self {
         Hotkey {
@@ -171,7 +175,7 @@ impl Default for Hotkey {
     }
 }
 
-/// A shortcut as recorded, or the default for anything else (an older
+/// a shortcut as recorded, or the default for anything else (an older
 /// file's text): one unreadable field must not set the whole file aside.
 fn lenient_hotkey<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Hotkey, D::Error> {
     let value = serde_json::Value::deserialize(deserializer)?;
@@ -212,10 +216,12 @@ impl Default for Launcher {
 #[serde(default, rename_all = "camelCase")]
 pub struct Media {
     pub lyrics: bool,
-    /// Word-by-word lyrics from NetEase (an unofficial API): off unless
-    /// chosen. LRCLIB, open and official, is used either way.
+    pub songs_v2: bool,
+    pub estimate_words: bool,
+    /// word-by-word lyrics from netease (an unofficial api): off unless
+    /// chosen. lrclib, open and official, is used either way.
     pub netease: bool,
-    /// Moves lyrics earlier (negative) or later (positive), in ms.
+    /// moves lyrics earlier (negative) or later (positive), in ms.
     pub lyrics_offset_ms: i32,
 }
 
@@ -223,6 +229,8 @@ impl Default for Media {
     fn default() -> Self {
         Self {
             lyrics: true,
+            songs_v2: false,
+            estimate_words: true,
             netease: false,
             lyrics_offset_ms: 0,
         }
@@ -233,7 +241,7 @@ impl Default for Media {
 #[serde(default, rename_all = "camelCase")]
 pub struct Notifications {
     pub enabled: bool,
-    /// Announces each one on the island (else only in the tab).
+    /// announces each one on the island (else only in the tab).
     pub peek: bool,
 }
 
@@ -263,7 +271,7 @@ impl Default for Clipboard {
 pub struct Peeks {
     pub power: bool,
     pub audio_device: bool,
-    /// Bluetooth devices connecting with their battery, and low batteries.
+    /// bluetooth devices connecting with their battery, and low batteries.
     pub bluetooth: bool,
     pub caps_lock: bool,
     pub volume: bool,
@@ -284,21 +292,22 @@ impl Default for Peeks {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Shelf {
-    /// Keeps the shelf's files (their paths) from one session to the next.
+    /// keeps the shelf's files (their paths) from one session to the next.
     pub keep: bool,
 }
 
-/// The island's tabs: in which order, and which are hidden. Ids are
+/// the island's tabs: in which order, and which are hidden. ids are
 /// strings: one this version does not know (from a newer one) is kept, not
-/// dropped. An empty order is the default one.
+/// dropped. an empty order is the default one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Tabs {
     pub order: Vec<String>,
     pub hidden: Vec<String>,
+    pub system: bool,
 }
 
-/// The calendar: its iCal links (secret: never logged), and how long before
+/// the calendar: its ical links (secret: never logged), and how long before
 /// a meeting the island says so.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -316,16 +325,16 @@ impl Default for Calendar {
     }
 }
 
-/// AI agents: whether the island may answer their permissions, and whether
-/// it already offered to listen to Claude Code (asked once, never again).
+/// ai agents: whether the island may answer their permissions, and whether
+/// it already offered to listen to claude code (asked once, never again).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Agents {
     pub approve: bool,
     pub claude_asked: bool,
-    /// Shows how much of each AI's usage limits is used.
+    /// shows how much of each ai's usage limits is used.
     pub usage: bool,
-    /// A sound when an agent has finished, or waits for its user.
+    /// a sound when an agent has finished, or waits for its user.
     pub sound: bool,
 }
 
@@ -340,11 +349,55 @@ impl Default for Agents {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Github {
+    pub enabled: bool,
+    pub username: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Overview {
+    pub logo: bool,
+    pub kernel: bool,
+    pub uptime: bool,
+    pub cpu: bool,
+    pub gpu: bool,
+    pub memory: bool,
+    pub swap: bool,
+    pub storage: bool,
+    pub temperature: bool,
+    pub load: bool,
+    pub battery: bool,
+    pub network: bool,
+}
+
+impl Default for Overview {
+    fn default() -> Self {
+        Self {
+            logo: true,
+            kernel: true,
+            uptime: true,
+            cpu: true,
+            gpu: true,
+            memory: true,
+            swap: false,
+            storage: true,
+            temperature: false,
+            load: false,
+            battery: false,
+            network: false,
+        }
+    }
+}
+
 impl Settings {
-    /// Brings values read from an older file up to date and into range.
+    /// brings values read from an older file up to date and into range.
     pub fn migrate(mut self) -> Self {
-        // Version 1 is the first: nothing to bring up yet.
+        // version 1 is the first: nothing to bring up yet.
         self.version = VERSION;
+        self.github.username = self.github.username.trim().trim_start_matches('@').chars().take(39).collect();
         self.media.lyrics_offset_ms = self.media.lyrics_offset_ms.clamp(-5000, 5000);
         self.calendar.remind_minutes = self.calendar.remind_minutes.clamp(1, 60);
         self
@@ -352,11 +405,11 @@ impl Settings {
 }
 
 static SETTINGS: LazyLock<RwLock<Settings>> = LazyLock::new(RwLock::default);
-/// No settings file at start: Quiera's first launch, which the island
-/// welcomes. The file is written when the welcome ends, so it is said once.
+/// no settings file at start: quiera's first launch, which the island
+/// welcomes. the file is written when the welcome ends, so it is said once.
 static FIRST_LAUNCH: AtomicBool = AtomicBool::new(false);
 
-/// The settings in force.
+/// the settings in force.
 pub fn get() -> Settings {
     SETTINGS.read().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -365,7 +418,7 @@ fn path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join(FILE))
 }
 
-/// Reads settings from `path`: defaults when there is no file, and when it
+/// reads settings from `path`: defaults when there is no file, and when it
 /// cannot be read the file is set aside (renamed) and defaults are used.
 pub fn read(path: &Path) -> Settings {
     let Ok(text) = std::fs::read_to_string(path) else {
@@ -382,7 +435,7 @@ pub fn read(path: &Path) -> Settings {
     }
 }
 
-/// Writes settings to `path` through a temporary file.
+/// writes settings to `path` through a temporary file.
 pub fn write(path: &Path, settings: &Settings) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -394,16 +447,39 @@ pub fn write(path: &Path, settings: &Settings) -> std::io::Result<()> {
 }
 
 pub const WINDOW: &str = "settings";
-/// Tells an open settings window which section to show.
+/// tells an open settings window which section to show.
 pub const SECTION_EVENT: &str = "settings://section";
 
-/// Opens the settings window, or brings it forward when already open.
+/// opens the settings window, or brings it forward when already open.
 pub fn open_window(app: &AppHandle) {
     open_window_at(app, None);
 }
 
-/// Opens the settings, on one section ("about") when given.
+/// opens the settings, on one section ("about") when given.
 pub fn open_window_at(app: &AppHandle, section: Option<&str>) {
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(island) = app.get_webview_window(crate::island::LABEL) {
+            let handle = app.clone();
+            let page = section.map(str::to_owned);
+            if island
+                .with_webview(move |webview| open(&handle, page.as_deref(), Some(webview.inner())))
+                .is_ok()
+            {
+                return;
+            }
+        }
+        open(app, section, None);
+    }
+    #[cfg(not(target_os = "linux"))]
+    open(app, section);
+}
+
+fn open(
+    app: &AppHandle,
+    section: Option<&str>,
+    #[cfg(target_os = "linux")] related: Option<webkit2gtk::WebView>,
+) {
     if let Some(window) = app.get_webview_window(WINDOW) {
         let _ = window.unminimize();
         let _ = window.set_focus();
@@ -416,29 +492,39 @@ pub fn open_window_at(app: &AppHandle, section: Option<&str>) {
         Some(section) => format!("settings.html#{section}"),
         None => "settings.html".to_owned(),
     };
-    let built = tauri::WebviewWindowBuilder::new(app, WINDOW, tauri::WebviewUrl::App(page.into()))
+    let builder = tauri::WebviewWindowBuilder::new(app, WINDOW, tauri::WebviewUrl::App(page.into()))
         .title(crate::i18n::tr("Réglages de Quiera", "Quiera settings"))
         .inner_size(780.0, 560.0)
         .min_inner_size(680.0, 460.0)
         .theme(Some(tauri::Theme::Dark))
-        // Its own title bar (SettingsApp): minimize and close, nothing else.
+        // its own title bar (settingsapp): minimize and close, nothing else.
         .decorations(false)
         .maximizable(false)
-        .center()
-        .build();
-    if let Err(e) = built {
-        log::error!("could not open the settings: {e}");
+        .center();
+    #[cfg(target_os = "linux")]
+    let builder = match related {
+        Some(view) => builder.with_related_view(view),
+        None => builder,
+    };
+    match builder.build() {
+        #[cfg(target_os = "linux")]
+        Ok(window) => {
+            let _ = window.with_webview(|view| crate::platform::tune_webview(&view.inner()));
+        }
+        #[cfg(not(target_os = "linux"))]
+        Ok(_) => {}
+        Err(e) => log::error!("could not open the settings: {e}"),
     }
 }
 
-/// Async on purpose: on Windows, a window built from a synchronous command
+/// async on purpose: on windows, a window built from a synchronous command
 /// never loads its page.
 #[tauri::command]
 pub async fn settings_open(app: AppHandle) {
     open_window(&app);
 }
 
-/// Loads the settings at start.
+/// loads the settings at start.
 pub fn load(app: &AppHandle) {
     let file = path(app);
     FIRST_LAUNCH.store(
@@ -449,13 +535,13 @@ pub fn load(app: &AppHandle) {
     *SETTINGS.write().unwrap_or_else(|e| e.into_inner()) = settings;
 }
 
-/// Whether the island should welcome the user (first launch).
+/// whether the island should welcome the user (first launch).
 #[tauri::command]
 pub fn welcome_needed() -> bool {
     FIRST_LAUNCH.load(Ordering::Relaxed)
 }
 
-/// The welcome ended (finished or skipped): the settings file is written,
+/// the welcome ended (finished or skipped): the settings file is written,
 /// so it does not come back.
 #[tauri::command]
 pub fn welcome_done(app: AppHandle) -> Result<(), String> {
@@ -473,7 +559,7 @@ pub fn settings_get() -> Settings {
     get()
 }
 
-/// Saves new settings and applies what changed.
+/// saves new settings and applies what changed.
 #[tauri::command]
 pub fn settings_set(app: AppHandle, settings: Settings) -> Result<(), String> {
     let settings = settings.migrate();

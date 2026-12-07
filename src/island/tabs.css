@@ -47,7 +47,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The settings: at the far end, a step apart from the tabs. */
+/* the settings: at the far end, a step apart from the tabs. */
 .tab--settings {
   margin-left: auto;
   min-width: 30px;

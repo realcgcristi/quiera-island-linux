@@ -1,8 +1,8 @@
-//! Sending Shelf files to a phone. Quiera serves them on the local network at
-//! an unguessable link shown as a QR code: the phone's camera opens it and the
-//! files download, on iPhone and Android alike, with no app. A link lasts ten
-//! minutes, and nothing goes through the Internet. The other way is Windows'
-//! own Share panel (Phone Link, Quick Share, Nearby sharing).
+//! sending shelf files to a phone. quiera serves them on the local network at
+//! an unguessable link shown as a qr code: the phone's camera opens it and the
+//! files download, on iphone and android alike, with no app. a link lasts ten
+//! minutes, and nothing goes through the internet. the other way is windows'
+//! own share panel (phone link, quick share, nearby sharing).
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -20,9 +20,9 @@ use tauri::{AppHandle, Manager};
 use crate::i18n::tr;
 use crate::platform;
 
-/// How long a link works.
+/// how long a link works.
 pub const LIFETIME: Duration = Duration::from_secs(10 * 60);
-/// Longest request line or header line read.
+/// longest request line or header line read.
 const MAX_LINE: u64 = 8 * 1024;
 
 struct Offer {
@@ -31,7 +31,7 @@ struct Offer {
 }
 
 static OFFERS: LazyLock<Mutex<HashMap<String, Offer>>> = LazyLock::new(Default::default);
-/// The server's port, once started (on first use, so Windows' firewall asks
+/// the server's port, once started (on first use, so windows' firewall asks
 /// about it when the user is sharing, not at startup).
 static PORT: OnceLock<u16> = OnceLock::new();
 
@@ -39,21 +39,21 @@ fn offers() -> std::sync::MutexGuard<'static, HashMap<String, Offer>> {
     OFFERS.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Mirrors `PhoneLink` in `src/ipc/shelf.ts`.
+/// mirrors `PhoneLink` in `src/ipc/shelf.ts`.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneLink {
-    /// Ends the link early (`shelf_share_stop`).
+    /// ends the link early (`shelf_share_stop`).
     pub token: String,
     pub url: String,
-    /// Modules per side of the QR code, without its margin.
+    /// modules per side of the qr code, without its margin.
     pub qr_size: usize,
-    /// SVG path of the dark modules, one unit per module.
+    /// svg path of the dark modules, one unit per module.
     pub qr_path: String,
     pub expires_in_secs: u64,
 }
 
-/// A link to the Shelf files `ids` (folders are left out), as a QR code.
+/// a link to the shelf files `ids` (folders are left out), as a qr code.
 #[tauri::command]
 pub fn shelf_share_phone(ids: Vec<u32>) -> Result<PhoneLink, String> {
     let files = crate::shelf::file_paths(&ids);
@@ -87,14 +87,14 @@ pub fn shelf_share_phone(ids: Vec<u32>) -> Result<PhoneLink, String> {
     })
 }
 
-/// Ends a link before its time: the code left the screen (back, files
+/// ends a link before its time: the code left the screen (back, files
 /// changed), and its files are no longer served.
 #[tauri::command]
 pub fn shelf_share_stop(token: String) {
     offers().remove(&token);
 }
 
-/// Opens Windows' Share panel with the Shelf files `ids`.
+/// opens windows' share panel with the shelf files `ids`.
 #[tauri::command]
 pub fn shelf_share_windows(app: AppHandle, ids: Vec<u32>) -> Result<(), String> {
     let files = crate::shelf::file_paths(&ids);
@@ -107,12 +107,12 @@ pub fn shelf_share_windows(app: AppHandle, ids: Vec<u32>) -> Result<(), String> 
     platform::share_files(&window, &files)
 }
 
-/// The address other devices on the network reach this PC at.
+/// the address other devices on the network reach this pc at.
 fn local_ip() -> Option<IpAddr> {
     pick_ip(route_ip(), &platform::lan_addresses())
 }
 
-/// The source address of the default route. Connecting a UDP socket sends
+/// the source address of the default route. connecting a udp socket sends
 /// nothing: it only asks the system which route it would take.
 fn route_ip() -> Option<IpAddr> {
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
@@ -121,9 +121,9 @@ fn route_ip() -> Option<IpAddr> {
     (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
 }
 
-/// The default route's address when it is a Wi-Fi or Ethernet one; with a
-/// VPN holding the route, that adapter's address would not reach the phone,
-/// so the first Wi-Fi or Ethernet address instead. Without that list (other
+/// the default route's address when it is a wi-fi or ethernet one; with a
+/// vpn holding the route, that adapter's address would not reach the phone,
+/// so the first wi-fi or ethernet address instead. without that list (other
 /// systems), the route's.
 pub fn pick_ip(route: Option<IpAddr>, lan: &[Ipv4Addr]) -> Option<IpAddr> {
     match route {
@@ -132,7 +132,7 @@ pub fn pick_ip(route: Option<IpAddr>, lan: &[Ipv4Addr]) -> Option<IpAddr> {
     }
 }
 
-/// The address and port phones reach Quiera at, its server started if needed.
+/// the address and port phones reach quiera at, its server started if needed.
 pub fn server_address() -> Result<(IpAddr, u16), String> {
     let ip = local_ip().ok_or(tr(
         "Pas de réseau local : connecte le PC au Wi-Fi ou à une box.",
@@ -150,7 +150,7 @@ pub fn server_address() -> Result<(IpAddr, u16), String> {
     Ok((ip, port))
 }
 
-/// Whether two tokens are the same, in a time that does not tell how much of one matched.
+/// whether two tokens are the same, in a time that does not tell how much of one matched.
 pub fn same_token(a: &str, b: &str) -> bool {
     a.len() == b.len()
         && a.bytes()
@@ -179,7 +179,7 @@ fn server_port() -> io::Result<u16> {
     Ok(*PORT.get_or_init(|| port))
 }
 
-/// Answers on `listener`, one thread per connection. Returns its port.
+/// answers on `listener`, one thread per connection. returns its port.
 fn serve(listener: TcpListener) -> io::Result<u16> {
     let port = listener.local_addr()?.port();
     std::thread::Builder::new()
@@ -198,7 +198,7 @@ fn serve(listener: TcpListener) -> io::Result<u16> {
     Ok(port)
 }
 
-/// The QR code of `text`: its side in modules, and its dark modules as an SVG path.
+/// the qr code of `text`: its side in modules, and its dark modules as an svg path.
 pub fn qr_code(text: &str) -> Result<(usize, String), String> {
     let code = QrCode::with_error_correction_level(text, EcLevel::M).map_err(|e| e.to_string())?;
     let width = code.width();
@@ -211,16 +211,16 @@ pub fn qr_code(text: &str) -> Result<(usize, String), String> {
     Ok((width, path))
 }
 
-/// What a request asks for.
+/// what a request asks for.
 #[derive(Debug, PartialEq)]
 pub enum Route {
-    /// The page listing an offer's files. The token is the offer's own, never
+    /// the page listing an offer's files. the token is the offer's own, never
     /// text from the request, since the page links to it.
     Page {
         token: String,
         files: Vec<PathBuf>,
     },
-    /// One file, to download, or to show (images, so a phone can save them to its photos).
+    /// one file, to download, or to show (images, so a phone can save them to its photos).
     File {
         path: PathBuf,
         inline: bool,
@@ -277,7 +277,7 @@ fn handle(stream: TcpStream) -> io::Result<()> {
     stream.set_write_timeout(Some(Duration::from_secs(30)))?;
     let mut reader = BufReader::new(stream.try_clone()?);
     let request = read_line(&mut reader)?;
-    // Of the headers, only the phone's language: its page is written in it.
+    // of the headers, only the phone's language: its page is written in it.
     let mut french = false;
     loop {
         let line = read_line(&mut reader)?;
@@ -293,7 +293,7 @@ fn handle(stream: TcpStream) -> io::Result<()> {
     let mut words = request.split_whitespace();
     let (method, target) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
     let mut out = stream;
-    // A phone answering an AI agent (see agents_phone).
+    // a phone answering an ai agent (see agents_phone).
     if target.starts_with("/a/") {
         return match crate::agents_phone::route(method, target, french) {
             Some((status, kind, body)) => reply(&mut out, status, kind, body.as_bytes(), false),
@@ -434,7 +434,7 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_else(|| "fichier".into())
 }
 
-/// The name for clients that ignore `filename*`: ASCII, no quotes.
+/// the name for clients that ignore `filename*`: ascii, no quotes.
 fn ascii_name(name: &str) -> String {
     name.chars()
         .map(|c| {
@@ -506,7 +506,7 @@ pub fn escape_html(text: &str) -> String {
     out
 }
 
-/// "2,4 Mo", "812 Ko": as the island writes sizes.
+/// "2,4 mo", "812 ko": as the island writes sizes.
 pub fn format_size(bytes: u64, french: bool) -> String {
     let units = if french {
         ["o", "Ko", "Mo", "Go", "To"]
@@ -523,14 +523,14 @@ pub fn format_size(bytes: u64, french: bool) -> String {
         format!("{} {}", value.round(), units[unit])
     } else {
         let text = format!("{:.1} {}", value, units[unit]).replace(".0 ", " ");
-        // French writes a decimal comma: "2,5 Mo".
+        // french writes a decimal comma: "2,5 mo".
         if french { text.replace('.', ",") } else { text }
     }
 }
 
 const STYLE: &str = "body{margin:0;background:#111;color:#fff;font:16px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:520px;margin:0 auto;padding:28px 16px 40px}h1{font-size:22px;margin:0 0 4px}p{color:#9a9aa1;margin:0 0 22px}.file{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;border-radius:16px;background:#1d1d20}.file img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}.name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}.size{display:block;color:#9a9aa1;font-size:13px;font-weight:500}a.get{flex:none;padding:10px 16px;border-radius:999px;background:#fff;color:#111;font-weight:700;text-decoration:none}footer{margin-top:24px;color:#6b6b73;font-size:13px}";
 
-/// Whether an Accept-Language header puts French first ("fr-FR,fr;q=0.9,…").
+/// whether an accept-language header puts french first ("fr-fr,fr;q=0.9,…").
 pub fn prefers_french(accept_language: &str) -> bool {
     accept_language
         .trim()

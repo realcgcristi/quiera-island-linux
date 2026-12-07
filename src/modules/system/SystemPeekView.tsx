@@ -7,7 +7,7 @@ import { useSystemPeek } from "./store";
 import { useT } from "../../i18n";
 import "./system.css";
 
-/** Each peek's size: as small as its content allows. */
+/** each peek's size: as small as its content allows. */
 export function systemPeekSize(peek: SystemPeek | null): Size {
   switch (peek?.kind) {
     case "power":
@@ -84,7 +84,7 @@ function DeviceGlyph({ form }: { form: string }) {
   );
 }
 
-/** A Bluetooth device's look: keyboard, mouse, controller, or the Bluetooth mark. */
+/** a bluetooth device's look: keyboard, mouse, controller, or the bluetooth mark. */
 function BluetoothGlyph({ device }: { device: string }) {
   const paths: Record<string, string> = {
     keyboard: "M4 7h16a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 20 17H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 7Zm3 3.5h.01M10 10.5h.01M13 10.5h.01M16 10.5h.01M8 14h8",
@@ -99,7 +99,7 @@ function BluetoothGlyph({ device }: { device: string }) {
   );
 }
 
-/** A Bluetooth device connected with its battery, or its battery running low. */
+/** a bluetooth device connected with its battery, or its battery running low. */
 function Bluetooth({ name, device, battery, low }: { name: string; device: string; battery: number; low: boolean }) {
   const t = useT().peeks;
   return (
@@ -116,7 +116,7 @@ function Bluetooth({ name, device, battery, low }: { name: string; device: strin
   );
 }
 
-/** Battery as a ring, filled to the level, like a watch complication. */
+/** battery as a ring, filled to the level, like a watch complication. */
 function BatteryRing({ percent }: { percent: number }) {
   const r = 12;
   const length = 2 * Math.PI * r;
@@ -158,7 +158,7 @@ function AudioDevice({ name, form, battery }: { name: string; form: string; batt
   );
 }
 
-/** A new version: where to install it. */
+/** a new version: where to install it. */
 function Update({ version }: { version: string }) {
   const t = useT().peeks;
   return (
@@ -219,7 +219,7 @@ function Volume({ level, muted }: { level: number; muted: boolean }) {
   );
 }
 
-/** Something was copied: a check, then what. */
+/** something was copied: a check, then what. */
 function Copied({ content, preview, thumbnail }: { content: string; preview: string; thumbnail: string | null }) {
   const t = useT().peeks;
   return (
@@ -244,7 +244,7 @@ function Copied({ content, preview, thumbnail }: { content: string; preview: str
   );
 }
 
-/** A notification arrived: who, then what. Hovering opens the full list. */
+/** a notification arrived: who, then what. hovering opens the full list. */
 function Notification({ app, title, body, icon }: { app: string; title: string; body: string; icon: string | null }) {
   return (
     <div className="notif-peek">
@@ -260,7 +260,7 @@ function Notification({ app, title, body, icon }: { app: string; title: string; 
   );
 }
 
-/** The peek for whatever the system just announced. */
+/** the peek for whatever the system just announced. */
 export function SystemPeekView() {
   const peek = useSystemPeek();
   if (!peek) return null;

@@ -1,6 +1,6 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-/** Mirrors `SystemPeek` in `src-tauri/src/peeks.rs`. */
+/** mirrors `SystemPeek` in `src-tauri/src/peeks.rs`. */
 export type SystemPeek =
   | { kind: "power"; plugged: boolean; percent: number | null }
   | { kind: "audioDevice"; name: string; form: "headphones" | "headset" | "speakers" | "other"; battery: number | null }

@@ -1,6 +1,6 @@
-//! Recovery after the web view fails: reload the page when only its renderer
-//! died; relaunch Quiera when the whole web view is gone (WebView2 cannot
-//! build a new one in the same process). Gives up and quits cleanly when
+//! recovery after the web view fails: reload the page when only its renderer
+//! died; relaunch quiera when the whole web view is gone (webview2 cannot
+//! build a new one in the same process). gives up and quits cleanly when
 //! failures keep coming, instead of looping.
 
 use std::collections::VecDeque;
@@ -12,14 +12,14 @@ use tauri::{AppHandle, Manager};
 use crate::island;
 use crate::platform::{self, WebviewFailure};
 
-/// Passed to a relaunched Quiera with the PID it must wait for, so the
+/// passed to a relaunched quiera with the pid it must wait for, so the
 /// single-instance guard of the old process is gone before it starts.
 const RELAUNCH_ARG: &str = "--relaunch-after";
 
-/// A relaunched Quiera that fails again this soon gives up.
+/// a relaunched quiera that fails again this soon gives up.
 const RELAUNCH_GRACE: Duration = Duration::from_secs(30);
 
-/// Allows at most `limit` recoveries within `window`.
+/// allows at most `limit` recoveries within `window`.
 #[derive(Debug)]
 pub struct CrashBudget {
     limit: usize,
@@ -36,7 +36,7 @@ impl CrashBudget {
         }
     }
 
-    /// Records a failure at `now`; false when the budget is spent.
+    /// records a failure at `now`; false when the budget is spent.
     pub fn allow(&mut self, now: Instant) -> bool {
         while self
             .recent
@@ -50,7 +50,7 @@ impl CrashBudget {
     }
 }
 
-/// The PID given after `--relaunch-after`, if any.
+/// the pid given after `--relaunch-after`, if any.
 pub fn relaunched_after(args: &[String]) -> Option<u32> {
     let i = args.iter().position(|a| a == RELAUNCH_ARG)?;
     args.get(i + 1)?.parse().ok()
@@ -58,7 +58,7 @@ pub fn relaunched_after(args: &[String]) -> Option<u32> {
 
 static STARTED: OnceLock<(Instant, bool)> = OnceLock::new();
 
-/// Call first thing at startup: waits for the process that relaunched us.
+/// call first thing at startup: waits for the process that relaunched us.
 pub fn on_startup() {
     let args: Vec<String> = std::env::args().collect();
     let parent = relaunched_after(&args);
@@ -77,7 +77,7 @@ fn allow_recovery() -> bool {
         .allow(Instant::now())
 }
 
-/// Watches the island's web view and recovers from its failures.
+/// watches the island's web view and recovers from its failures.
 pub fn watch(handle: &AppHandle) {
     let Some(window) = handle.get_webview_window(island::LABEL) else {
         return;
@@ -86,7 +86,7 @@ pub fn watch(handle: &AppHandle) {
     platform::watch_webview(&window, move |failure| {
         log::error!("web view failure: {failure:?}");
         let handle = handle.clone();
-        // Leave the WebView2 callback before touching windows.
+        // leave the webview2 callback before touching windows.
         tauri::async_runtime::spawn(async move { recover(handle, failure) });
     });
 }

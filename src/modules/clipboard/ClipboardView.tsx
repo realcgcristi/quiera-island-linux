@@ -11,10 +11,10 @@ import "./clipboard.css";
 
 const ignore = () => {};
 
-/** How long a card says "Copié" after a click. */
+/** how long a card says "copié" after a click. */
 const COPIED_MS = 1100;
 
-/** The time, refreshed every half minute for "il y a 2 min". */
+/** the time, refreshed every half minute for "il y a 2 min". */
 function useNow(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -120,7 +120,7 @@ function Card({ item, now }: { item: ClipItem; now: number }) {
   );
 }
 
-/** The Clipboard tab: what was copied during this session. */
+/** the clipboard tab: what was copied during this session. */
 export function ClipboardView() {
   const t = useT().clipboard;
   const items = ordered(useClipboard());
@@ -159,7 +159,7 @@ export function ClipboardView() {
       <div
         ref={row}
         className="clip-row"
-        // A mouse wheel scrolls the row sideways.
+        // a mouse wheel scrolls the row sideways.
         onWheel={(e) => {
           if (row.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) row.current.scrollLeft += e.deltaY;
         }}

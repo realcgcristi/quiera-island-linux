@@ -1,15 +1,15 @@
-/** Text and links shared by the page and its prerender (structured data). */
+/** text and links shared by the page and its prerender (structured data). */
 import { translate, type Lang } from "./i18n";
 
 export const REPO = "https://github.com/quierapro/quiera-island";
 export const RELEASES = `${REPO}/releases`;
-/** The installer of the latest release, under a name that stays the same from one version to the next. */
+/** the installer of the latest release, under a name that stays the same from one version to the next. */
 export const DOWNLOAD = `${REPO}/releases/latest/download/Quiera-Setup-x64.exe`;
 
-/** The command that installs Quiera from Microsoft's package manager. */
+/** the command that installs quiera from microsoft's package manager. */
 export const WINGET = "winget install Quierapro.Quiera";
 /**
- * Whether winget knows Quiera yet. Set to true once Microsoft has merged the
+ * whether winget knows quiera yet. set to true once microsoft has merged the
  * manifest (microsoft/winget-pkgs#471557): the page then offers the command.
  */
 export const WINGET_READY = false;

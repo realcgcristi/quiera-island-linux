@@ -8,9 +8,9 @@ import "./calendar.css";
 
 const ignore = () => {};
 
-/** The closed island before a meeting. */
+/** the closed island before a meeting. */
 export const CALENDAR_ACTIVITY_SIZE: Size = [250, 34, 17];
-/** The peek when the reminder starts. */
+/** the peek when the reminder starts. */
 export const CALENDAR_PEEK_SIZE: Size = [380, 52, 24];
 
 const SERVICES: Record<NonNullable<CalendarEvent["service"]>, string> = {
@@ -47,7 +47,7 @@ function Join({ event, compact = false }: { event: CalendarEvent; compact?: bool
   );
 }
 
-/** "in 8 min", or "Now" once it started. */
+/** "in 8 min", or "now" once it started. */
 function useCountdown(event: CalendarEvent): string {
   const t = useT().calendar;
   const now = useCalendarNow();
@@ -55,7 +55,7 @@ function useCountdown(event: CalendarEvent): string {
   return minutes > 0 ? t.inMinutes(minutes) : t.now;
 }
 
-/** The closed island: the meeting, and how long until it starts. */
+/** the closed island: the meeting, and how long until it starts. */
 export function CalendarActivity({ event }: { event: CalendarEvent }) {
   const countdown = useCountdown(event);
   return (
@@ -67,7 +67,7 @@ export function CalendarActivity({ event }: { event: CalendarEvent }) {
   );
 }
 
-/** The reminder: the meeting, when, and a way in. */
+/** the reminder: the meeting, when, and a way in. */
 export function CalendarPeek({ event }: { event: CalendarEvent }) {
   const countdown = useCountdown(event);
   return (
@@ -84,7 +84,7 @@ export function CalendarPeek({ event }: { event: CalendarEvent }) {
   );
 }
 
-/** The agenda tab: the coming events by day, each with its way in. */
+/** the agenda tab: the coming events by day, each with its way in. */
 export function CalendarPanel({ events }: { events: readonly CalendarEvent[] }) {
   const t = useT().calendar;
   const locale = localeOf(useLang());

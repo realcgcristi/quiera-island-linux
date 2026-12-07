@@ -21,12 +21,12 @@ export interface BodyShape {
   bottomRadius: number;
 }
 
-/** Full width of the silhouette: the body plus room for a flare on each side. */
+/** full width of the silhouette: the body plus room for a flare on each side. */
 export function silhouetteWidth(bodyWidth: number): number {
   return bodyWidth + 2 * FLARE;
 }
 
-/** The radii actually drawn, so they always fit the body. */
+/** the radii actually drawn, so they always fit the body. */
 export function clampRadii(s: BodyShape): { top: number; bottom: number } {
   const top = clamp(s.topRadius, 0, Math.min(s.width / 2, s.height / 2));
   const bottom = clamp(s.bottomRadius, 0, Math.min(s.width / 2, s.height - top));
@@ -52,9 +52,9 @@ export function bodyPath(s: BodyShape): string {
   ].join(" ");
 }
 
-// The flare's handles reach further than a circle's (0.77 instead of 0.55),
+// the flare's handles reach further than a circle's (0.77 instead of 0.55),
 // so the curve eases into the screen edge and the body's side instead of
-// meeting them with a crease. Each flare overlaps the body by 1px.
+// meeting them with a crease. each flare overlaps the body by 1px.
 const REACH = n(FLARE * 0.77);
 const TUCK = n(FLARE * 0.23);
 
@@ -72,7 +72,7 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(v, max));
 }
 
-/** Two decimals: enough for subpixel accuracy, short enough to diff. */
+/** two decimals: enough for subpixel accuracy, short enough to diff. */
 function n(v: number): number {
   return Math.round(v * 100) / 100;
 }

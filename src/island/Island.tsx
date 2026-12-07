@@ -4,7 +4,7 @@ import { createIslandController } from "../machine/controller";
 import { AGENTS_ACTIVITY, AGENTS_PEEK, CALENDAR_ACTIVITY, CALENDAR_PEEK, initialState, reduce, surfaceOf, TIMER_ACTIVITY, type Surface, type Tab } from "../machine/island-machine";
 import { primaryActivity } from "../machine/arbiter";
 import { benchRequested, runBench } from "../dev/bench";
-// Development only: loaded on demand, so neither it nor its CSS ships.
+// development only: loaded on demand, so neither it nor its css ships.
 const DebugPanel = import.meta.env.DEV ? lazy(() => import("../dev/DebugPanel").then((m) => ({ default: m.DebugPanel }))) : null;
 import { getFullscreen, onFullscreen } from "../ipc/system";
 import { BIRTH, MAX_ISLAND_HEIGHT, targetBox, targetFor, type ShellTarget, type Size } from "./geometry";
@@ -32,9 +32,13 @@ import { useControls, useControlsRefresh, useOutputsOpen } from "../modules/cont
 import { Launcher } from "../modules/launcher/Launcher";
 import { launcherSize } from "../modules/launcher/search";
 import { onLauncher } from "../ipc/launcher";
+import { Github, GITHUB_SIZE } from "../modules/github/Github";
+import { Overview, overviewSize } from "../modules/system/Overview";
+import { communityPanel } from "../modules/community";
+import { LINUX, fetchCapabilities } from "../ipc/capabilities";
 import { SYSTEM_PEEK_PREFIX, useSystemPeek, useSystemPeeks } from "../modules/system/store";
 import { SystemPeekView, systemPeekSize } from "../modules/system/SystemPeekView";
-import { onIslandNear, onIslandRest, onIslandToggle, setIslandMemory, setIslandPassThrough, type RegionRect } from "../ipc/island";
+import { editIsland, onIslandNear, onIslandRest, onIslandToggle, setIslandMemory, setIslandPassThrough, type RegionRect } from "../ipc/island";
 import { useIslandRegion } from "./region";
 import { useSettings } from "../settings/store";
 import { startWelcome, useWelcome } from "../modules/welcome/store";
@@ -66,46 +70,46 @@ import { updateSettings } from "../settings/store";
 import { BIRTH_IMPACT_MS, DURATIONS, REGION_HOLD_MS } from "./springs";
 import "./island.css";
 
-/** The welcome's activity: above music, so a first launch is greeted. */
+/** the welcome's activity: above music, so a first launch is greeted. */
 const WELCOME = "welcome";
-/** The welcome pill appears once the island has settled after its birth. */
+/** the welcome pill appears once the island has settled after its birth. */
 const WELCOME_DELAY_MS = 1500;
-/** A running timer shows over the music; ringing, over almost everything. */
+/** a running timer shows over the music; ringing, over almost everything. */
 const TIMER_PRIORITY = 20;
 const TIMER_RINGING_PRIORITY = 50;
-/** A meeting coming shows over the music, below the timer. */
+/** a meeting coming shows over the music, below the timer. */
 const CALENDAR_PRIORITY = 15;
 const CALENDAR_PEEK_MS = 6000;
-/** An agent at work shows over the music; one waiting for its user, over the timer. */
+/** an agent at work shows over the music; one waiting for its user, over the timer. */
 const AGENTS_WORKING_PRIORITY = 12;
 const AGENTS_WAITING_PRIORITY = 40;
 const AGENTS_DONE_PEEK_MS = 5000;
 const AGENTS_WAITING_PEEK_MS = 8000;
-/** Claude Code found running: the offer to follow it, and its answer. */
+/** claude code found running: the offer to follow it, and its answer. */
 const AGENTS_OFFER_PEEK = "agents:offer";
 const AGENTS_OFFER_MS = 15_000;
 const AGENTS_OFFER_DONE_MS = 4000;
-/** The tab bar's side padding, and the room each of its buttons takes. */
+/** the tab bar's side padding, and the room each of its buttons takes. */
 const TAB_BAR_PADDING = 44;
 const TAB_SLOT = 38;
-/** Hovering a session row this long shows its steps. */
+/** hovering a session row this long shows its steps. */
 const AGENT_FOCUS_DELAY_MS = 120;
 
-/** What the agents give the island to show. */
+/** what the agents give the island to show. */
 interface AgentsView {
   lead: { session: AgentSession; more: number } | null;
   shown: boolean;
   peek: AgentSession | null;
-  /** The open panel: its rows, the session in focus and how many of its steps. */
+  /** the open panel: its rows, the session in focus and how many of its steps. */
   layout: ReturnType<typeof agentsLayout>;
-  /** Each AI's usage limits. */
+  /** each ai's usage limits. */
   usage: readonly AgentUsage[];
   onFocus(id: string): void;
   onShow(): void;
   offer: { state: "ask" | "done" | "failed"; onConnect(): void; onLater(): void } | null;
 }
 
-/** A permission or a question asked on the island: the card's size. */
+/** a permission or a question asked on the island: the card's size. */
 function requestSize(session: AgentSession): Size {
   const request = session.request!;
   if (request.questions) return questionCardSize(request.questions);
@@ -114,24 +118,24 @@ function requestSize(session: AgentSession): Size {
   return AGENTS_REQUEST_SIZE;
 }
 
-/** The bubble at the end of its rise, just before it meets the edge. */
+/** the bubble at the end of its rise, just before it meets the edge. */
 const RISEN: ShellTarget = { ...BIRTH, y: 0 };
-/** The bubble as it appears: below the edge, not yet painted. */
+/** the bubble as it appears: below the edge, not yet painted. */
 const UNBORN: ShellTarget = { ...BIRTH, fill: 0 };
 
 /**
- * What a surface shows. The open panel shows the current tab: at home the
+ * what a surface shows. the open panel shows the current tab: at home the
  * player, or the clock without music; or the shelf.
  */
 function viewFor(
   surface: Surface,
-  state: { tab: Tab; dragging: boolean; peekId: string | null; welcome: boolean; timer: boolean; timerSet: boolean },
+  state: { tab: Tab; dragging: boolean; peekId: string | null; welcome: boolean; timer: boolean },
   calendar: { meeting: CalendarEvent | null; shown: boolean; coming: readonly CalendarEvent[] },
   agents: AgentsView,
   hasMedia: boolean,
   onLauncherRows: (rows: number) => void,
 ): { key: string; content: ReactNode } {
-  const { tab, dragging, peekId, welcome, timer, timerSet } = state;
+  const { tab, dragging, peekId, welcome, timer } = state;
   switch (surface) {
     case "launcher":
       return { key: "launcher", content: <Launcher onRows={onLauncherRows} /> };
@@ -145,7 +149,7 @@ function viewFor(
       if (calendar.shown && calendar.meeting) return { key: "activity:calendar", content: <CalendarActivity event={calendar.meeting} /> };
       if (agents.shown && agents.lead) {
         const { session, more } = agents.lead;
-        // A permission asked: the question itself, not just the pill.
+        // a permission asked: the question itself, not just the pill.
         if (session.request) {
           const key = `activity:agents-request:${session.request.id}`;
           return { key, content: session.request.questions ? <AgentsQuestion session={session} /> : <AgentsRequest session={session} /> };
@@ -155,15 +159,16 @@ function viewFor(
       }
       return { key: surface, content: <MediaActivity /> };
     case "peek":
-      // Peeks of different kinds crossfade; a peek updated in place does not.
+      // peeks of different kinds crossfade; a peek updated in place does not.
       if (peekId?.startsWith(SYSTEM_PEEK_PREFIX)) return { key: `peek:${peekId}`, content: <SystemPeekView /> };
       if (peekId === CALENDAR_PEEK) return { key: "peek:calendar", content: calendar.meeting ? <CalendarPeek event={calendar.meeting} /> : null };
       if (peekId === AGENTS_PEEK) return { key: "peek:agents", content: agents.peek ? <AgentsPeek session={agents.peek} /> : null };
       if (peekId === AGENTS_OFFER_PEEK) return { key: "peek:agents-offer", content: agents.offer ? <AgentsOffer {...agents.offer} /> : null };
       return { key: "peek:media", content: <MediaPeek /> };
     case "expanded":
-      // The wheels and the countdown crossfade.
-      if (tab === "timer") return { key: timerSet ? "expanded:timer" : "expanded:timer-pick", content: <TimerPanel /> };
+      if (tab === "timer") return { key: "expanded:timer", content: <TimerPanel /> };
+      const community = communityPanel(tab);
+      if (community) return { key: `expanded:${tab}`, content: <Suspense fallback={null}><community.View /></Suspense> };
       if (tab === "mirror") return { key: "expanded:mirror", content: <MirrorView /> };
       if (tab === "calendar") return { key: "expanded:calendar", content: <CalendarPanel events={calendar.coming} /> };
       if (tab === "agents") {
@@ -176,6 +181,8 @@ function viewFor(
       if (tab === "shelf") return { key: "expanded:shelf", content: <ShelfView dragging={dragging} /> };
       if (tab === "clipboard") return { key: "expanded:clipboard", content: <ClipboardView /> };
       if (tab === "notifications") return { key: "expanded:notifications", content: <NotificationsView /> };
+      if (tab === "github") return { key: "expanded:github", content: <Github /> };
+      if (tab === "system") return { key: "expanded:system", content: <Overview /> };
       if (tab === "controls") return { key: "expanded:controls", content: <ControlsView /> };
       if (welcome) return { key: "expanded:welcome", content: <WelcomeTour /> };
       return hasMedia ? { key: "expanded:media", content: <MediaExpanded /> } : { key: "expanded:clock", content: <ClockPanel /> };
@@ -183,11 +190,11 @@ function viewFor(
 }
 
 /**
- * How content enters. Blur is costly on large areas (measured: frames of
+ * how content enters. blur is costly on large areas (measured: frames of
  * 50–95 ms on the 600 × 196 panel with software rendering), so the panel
  * scales in instead; small compact content keeps the blur.
  */
-/** A closed island this long asks for low memory. */
+/** a closed island this long asks for low memory. */
 const LOW_MEMORY_AFTER_MS = 4000;
 
 const ENTER: Record<Surface, { blur: number; scale: number }> = {
@@ -213,9 +220,9 @@ export function Island() {
   const [risen, setRisen] = useState(reducedMotion);
   const [debugRects, setDebugRects] = useState<RegionRect[]>([]);
 
-  // Birth: the bubble rises, then meets the edge and becomes the island.
+  // birth: the bubble rises, then meets the edge and becomes the island.
   useEffect(() => {
-    // Reduced motion skips the birth. It can turn on after the first frame
+    // reduced motion skips the birth. it can turn on after the first frame
     // (the settings arrive a moment later): the island is then born at once,
     // instead of staying a bubble forever.
     if (reducedMotion) {
@@ -225,12 +232,12 @@ export function Island() {
     setRisen(false);
     const t = setTimeout(() => setRisen(true), BIRTH_IMPACT_MS * timeScale);
     return () => clearTimeout(t);
-    // Replayed on demand from the debug panel (`birth`), not on speed changes.
+    // replayed on demand from the debug panel (`birth`), not on speed changes.
   }, [birth, reducedMotion]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    // StrictMode mounts effects twice in development; only the live one runs.
+    // strictmode mounts effects twice in development; only the live one runs.
     let live = true;
     benchRequested().then((yes) => {
       if (yes && live) void runBench(controller, dispatch);
@@ -240,9 +247,9 @@ export function Island() {
     };
   }, [controller]);
 
-  // A fullscreen app on the island's monitor hides it, unless the settings
-  // keep it on screen. Listen first, then ask, so a change between the two
-  // is not missed. The shortcut shows or hides it by hand (`forced`), until
+  // a fullscreen app on the island's monitor hides it, unless the settings
+  // keep it on screen. listen first, then ask, so a change between the two
+  // is not missed. the shortcut shows or hides it by hand (`forced`), until
   // the fullscreen changes: the next game hides it again.
   const hideInFullscreen = settings.general.hideInFullscreen;
   const [fullscreen, setFullscreen] = useState(false);
@@ -273,12 +280,12 @@ export function Island() {
   const shownRef = useRef(shown);
   shownRef.current = shown;
 
-  // A hidden island cannot see the pointer leave.
+  // a hidden island cannot see the pointer leave.
   useEffect(() => {
     if (!state.visible) controller.resetPointer();
   }, [state.visible, controller]);
 
-  // The launcher's shortcut, handled by the backend (it gives the island the keyboard).
+  // the launcher's shortcut, handled by the backend (it gives the island the keyboard).
   const [launcherRows, setLauncherRows] = useState(0);
   useEffect(() => {
     let live = true;
@@ -291,8 +298,10 @@ export function Island() {
       () => dispatch({ type: "launcher.close" }),
     )
       .then((stop) => {
-        if (live) unlisten = stop;
-        else stop();
+        if (live) {
+          unlisten = stop;
+          if (LINUX) fetchCapabilities().catch(() => {});
+        } else stop();
       })
       .catch(() => {});
     return () => {
@@ -315,7 +324,7 @@ export function Island() {
   const controls = useControls();
   const outputsOpen = useOutputsOpen();
 
-  // First launch: a welcome pill, then the tour when opened.
+  // first launch: a welcome pill, then the tour when opened.
   useEffect(() => startWelcome(), []);
   const welcome = useWelcome();
   useEffect(() => {
@@ -328,7 +337,7 @@ export function Island() {
   }, [welcome]);
   const welcoming = welcome && primaryActivity(state.activities)?.id === WELCOME;
 
-  // The timer: a live activity while it exists.
+  // the timer: a live activity while it exists.
   const timer = useTimer();
   const hasTimer = timer !== null;
   const timerRinging = timer?.phase === "ringing";
@@ -341,7 +350,7 @@ export function Island() {
   }, [hasTimer, timerRinging]);
   const timing = hasTimer && primaryActivity(state.activities)?.id === TIMER_ACTIVITY;
 
-  // The calendar: a meeting coming is a live activity, announced once by a peek.
+  // the calendar: a meeting coming is a live activity, announced once by a peek.
   useEffect(() => startCalendar(), []);
   const calendarEvents = useCalendarEvents();
   const meeting = useNextMeeting(settings.calendar.remindMinutes * 60_000);
@@ -359,11 +368,11 @@ export function Island() {
     }
   }, [meetingId, controller]);
   const meetingShown = Boolean(meeting) && primaryActivity(state.activities)?.id === CALENDAR_ACTIVITY;
-  // As many as fit under the tab bar: a taller island would be cut flat.
+  // as many as fit under the tab bar: a taller island would be cut flat.
   const coming = fitAgenda(agenda(calendarEvents, Date.now()), Date.now(), MAX_ISLAND_HEIGHT - TAB_BAR_HEIGHT);
 
-  // AI agents: one at work is a live activity, above the music; one that
-  // waits for its user, above almost everything. Finishing, or starting to
+  // ai agents: one at work is a live activity, above the music; one that
+  // waits for its user, above almost everything. finishing, or starting to
   // wait, is announced by a peek.
   useEffect(() => startAgents(), []);
   const agentSessions = useAgentSessions();
@@ -378,8 +387,8 @@ export function Island() {
     dispatch({ type: "activity.set", activity: { id: AGENTS_ACTIVITY, priority: agentWaiting ? AGENTS_WAITING_PRIORITY : AGENTS_WORKING_PRIORITY } });
   }, [agentActive, agentWaiting]);
   const agentsShown = agentActive && primaryActivity(state.activities)?.id === AGENTS_ACTIVITY;
-  // The agents tab follows the session under the pointer, showing its steps.
-  // A short wait first: crossing rows with the pointer does not make the panel jump.
+  // the agents tab follows the session under the pointer, showing its steps.
+  // a short wait first: crossing rows with the pointer does not make the panel jump.
   const [agentFocus, setAgentFocus] = useState<string | null>(null);
   const focusTimer = useRef<number | undefined>(undefined);
   const focusAgentRow = (id: string) => {
@@ -396,13 +405,13 @@ export function Island() {
     agentsBefore.current = agentSessions;
     if (!news) return;
     agentSound(news.kind).catch(() => {});
-    // A permission held for the island shows as its own card, not a peek.
+    // a permission held for the island shows as its own card, not a peek.
     if (news.session.request) return;
     setAgentPeek(news.session);
     controller.showPeek(AGENTS_PEEK, news.kind === "done" ? AGENTS_DONE_PEEK_MS : AGENTS_WAITING_PEEK_MS);
   }, [agentSessions, controller]);
 
-  // Development aid: a test opens the island on a tab (see agents.rs, DevOpen).
+  // development aid: a test opens the island on a tab (see agents.rs, devopen).
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     let live = true;
@@ -426,7 +435,7 @@ export function Island() {
     };
   }, []);
 
-  // A permission or a question to answer shows as its card: a peek still on
+  // a permission or a question to answer shows as its card: a peek still on
   // screen (it started to wait a moment before asking) gives way at once.
   const requestId = agentLead?.session.request?.id ?? null;
   const peekId = state.peek?.id;
@@ -434,7 +443,7 @@ export function Island() {
     if (requestId !== null && peekId === AGENTS_PEEK) dispatch({ type: "peek.expire", id: AGENTS_PEEK });
   }, [requestId, peekId]);
 
-  // Claude Code started, and Quiera does not follow it yet: offer to, once.
+  // claude code started, and quiera does not follow it yet: offer to, once.
   const [offer, setOffer] = useState<"ask" | "done" | "failed" | null>(null);
   useEffect(() => {
     let live = true;
@@ -466,7 +475,25 @@ export function Island() {
   };
 
   const surface = surfaceOf(state);
-  // What each tab holds: whether it is in the bar, and the bar's width.
+  const editor = useRef(false);
+  const pointerInside = useRef(false);
+  const editable = (target: EventTarget | null) => target instanceof HTMLElement && target.hasAttribute("data-island-editor");
+  const beginEdit = (target: EventTarget | null) => {
+    if (surface !== "expanded" || editor.current || !editable(target)) return;
+    editor.current = true;
+    editIsland(true);
+  };
+  const endEdit = () => {
+    if (!editor.current) return;
+    editor.current = false;
+    editIsland(false);
+    if (!pointerInside.current) controller.pointerLeave();
+  };
+  useEffect(() => {
+    if (surface === "launcher") editor.current = false;
+    else endEdit();
+  }, [surface, state.tab]);
+  // what each tab holds: whether it is in the bar, and the bar's width.
   const tabCounts: Partial<Record<Tab, number>> = {
     shelf: shelfItems.length,
     clipboard: clipItems.length,
@@ -474,11 +501,13 @@ export function Island() {
     calendar: coming.length,
     agents: agentSessions.length + agentsUsage.length,
   };
-  /** The open island is at least as wide as its tab bar (the tabs, and the settings at the end). */
+  /** the open island is at least as wide as its tab bar (the tabs, and the settings at the end). */
+  const systemTab = LINUX && settings.tabs.system;
+  const githubTab = LINUX && settings.github.enabled;
   const tabsWidth = (counts: Partial<Record<Tab, number>>) =>
-    TAB_BAR_PADDING + (orderTabs(settings.tabs.order).filter((def) => tabShown(def, state.tab, counts[def.id] ?? 0, settings.tabs.hidden)).length + 1) * TAB_SLOT;
+    TAB_BAR_PADDING + (orderTabs(settings.tabs.order, systemTab, githubTab, LINUX).filter((def) => tabShown(def, state.tab, counts[def.id] ?? 0, settings.tabs.hidden)).length + 1) * TAB_SLOT;
 
-  // Buttons on the closed island (a permission, an offer, a way back to a
+  // buttons on the closed island (a permission, an offer, a way back to a
   // terminal): hovering them must not open the island under the pointer.
   const agentsButtons =
     (surface === "activity" && agentsShown && Boolean(agentLead?.session.request)) ||
@@ -486,12 +515,12 @@ export function Island() {
   const openOnHover = settings.general.openOnHover && !agentsButtons;
   useEffect(() => controller.setOpenOnHover(openOnHover), [controller, openOnHover]);
 
-  // Closed, the island lets clicks go to the window under it (a browser's
+  // closed, the island lets clicks go to the window under it (a browser's
   // tabs); the backend says when the pointer rests on it, and it opens.
   const closed = surface === "idle" || surface === "activity" || surface === "peek" || surface === "hidden";
   const passThrough = settings.general.passThrough && closed && !state.hovered && !state.dragging;
   useEffect(() => setIslandPassThrough(passThrough), [passThrough]);
-  // The pointer on it shows at once (it grows a little, as when hovered).
+  // the pointer on it shows at once (it grows a little, as when hovered).
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!passThrough) setNear(false);
@@ -502,7 +531,7 @@ export function Island() {
     const keep = (stop: () => void) => (live ? stops.push(stop) : stop());
     onIslandRest(() => controller.pointerRest()).then(keep).catch(() => {});
     onIslandNear((on) => setNear(on)).then(keep).catch(() => {});
-    // The shortcut: show the island (over a game), or hide it.
+    // the shortcut: show the island (over a game), or hide it.
     onIslandToggle(() => setForced(!shownRef.current)).then(keep).catch(() => {});
     return () => {
       live = false;
@@ -510,7 +539,7 @@ export function Island() {
     };
   }, [controller]);
 
-  // A closed island asks WebView2 to keep its memory low; it is back to
+  // a closed island asks webview2 to keep its memory low; it is back to
   // normal as soon as the island opens (and the switch costs nothing seen).
   const roomy = surface === "expanded" || surface === "launcher";
   useEffect(() => {
@@ -524,10 +553,10 @@ export function Island() {
 
   const lyrics = useLyrics(media.state);
   const hasMedia = Boolean(media.state);
-  // The controls are always offered: the open panel always has its tabs.
+  // the controls are always offered: the open panel always has its tabs.
   const showTabs = surface === "expanded";
   useControlsRefresh(surface === "expanded", surface === "expanded" && state.tab === "controls");
-  let size = mediaSize(surface, media.state, lyricsKind(lyrics));
+  let size = mediaSize(surface, media.state, lyricsKind(lyrics), settings.media.songsV2);
   if (surface === "peek" && state.peek?.id.startsWith(SYSTEM_PEEK_PREFIX)) size = systemPeekSize(systemPeek);
   if (surface === "launcher") size = launcherSize(launcherRows);
   if (surface === "activity" && welcoming) size = WELCOME_PILL_SIZE;
@@ -538,15 +567,20 @@ export function Island() {
   if (surface === "peek" && state.peek?.id === AGENTS_PEEK) size = AGENTS_PEEK_SIZE;
   if (surface === "peek" && state.peek?.id === AGENTS_OFFER_PEEK) size = AGENTS_OFFER_SIZE;
   if (surface === "expanded") {
+    const community = communityPanel(state.tab);
     const [w, h, r] =
-      state.tab === "mirror"
+      community ? community.size : state.tab === "github"
+        ? GITHUB_SIZE
+        : state.tab === "system"
+        ? overviewSize(settings.overview)
+        : state.tab === "mirror"
         ? MIRROR_SIZE
         : state.tab === "calendar"
         ? agendaSize(byDay(coming, Date.now()).length, coming.length)
         : state.tab === "agents"
         ? agentsPanel.size
         : state.tab === "timer"
-        ? timerPanelSize(timer)
+        ? timerPanelSize()
         : state.tab === "shelf"
           ? [...shelfContentSize(shelfItems.length), 26]
           : state.tab === "clipboard"
@@ -571,7 +605,7 @@ export function Island() {
 
   const view = viewFor(
     surface,
-    { tab: state.tab, dragging: state.dragging, peekId: state.peek?.id ?? null, welcome: welcoming, timer: timing, timerSet: hasTimer },
+    { tab: state.tab, dragging: state.dragging, peekId: state.peek?.id ?? null, welcome: welcoming, timer: timing },
     { meeting, shown: meetingShown, coming },
     {
       lead: agentLead,
@@ -580,7 +614,7 @@ export function Island() {
       layout: agentsPanel,
       usage: agentsUsage,
       onFocus: focusAgentRow,
-      // A question is answered on its card: the island closes onto it.
+      // a question is answered on its card: the island closes onto it.
       onShow: () => dispatch({ type: "close" }),
       offer: offer && { state: offer, onConnect: () => answerOffer(true), onLater: () => answerOffer(false) },
     },
@@ -598,8 +632,8 @@ export function Island() {
         initial={reducedMotion ? target : UNBORN}
         timeScale={timeScale}
         reducedMotion={reducedMotion}
-        onPointerEnter={controller.pointerEnter}
-        onPointerLeave={controller.pointerLeave}
+        onPointerEnter={() => { pointerInside.current = true; controller.pointerEnter(); }}
+        onPointerLeave={() => { pointerInside.current = false; if (!editor.current) controller.pointerLeave(); }}
         onPress={controller.press}
       >
         <AnimatePresence initial={false}>
@@ -619,6 +653,8 @@ export function Island() {
                 badges={{ agents: agentSessions.filter(needsYou).length }}
                 order={settings.tabs.order}
                 hidden={settings.tabs.hidden}
+                system={systemTab}
+                github={githubTab}
                 onSelect={(tab) => dispatch({ type: "tab.select", tab })}
               />
             </motion.div>
@@ -629,13 +665,22 @@ export function Island() {
             <motion.div
               key={view.key}
               className="island-view"
+              onPointerDownCapture={(event) => beginEdit(event.target)}
+              onFocusCapture={(event) => beginEdit(event.target)}
+              onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) endEdit(); }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && editable(event.target)) {
+                  event.stopPropagation();
+                  (event.target as HTMLElement).blur();
+                }
+              }}
               style={{ top: tabOffset, width: viewSize.width, height: viewSize.height - tabOffset, x: "-50%" }}
-              initial={{ opacity: 0, y: 4, scale: ENTER[surface].scale, filter: `blur(${ENTER[surface].blur}px)` }}
+              initial={{ opacity: 0, y: 4, scale: ENTER[surface].scale, filter: ENTER[surface].blur ? `blur(${ENTER[surface].blur}px)` : "none" }}
               animate={{
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                filter: "blur(0px)",
+                filter: "none",
                 transition: {
                   duration: DURATIONS.contentIn * timeScale,
                   delay: DURATIONS.contentInDelay * timeScale,

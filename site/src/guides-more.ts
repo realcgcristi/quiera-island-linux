@@ -1,6 +1,6 @@
 /**
- * The guides beyond AI agents: what Quiera does for everyone, and what people
- * look for on Windows around it. Same shape as src/guides.ts.
+ * the guides beyond ai agents: what quiera does for everyone, and what people
+ * look for on windows around it. same shape as src/guides.ts.
  */
 import type { Guide } from "./guides";
 
@@ -8,7 +8,6 @@ const Q = "[Quiera](https://quiera.eu)";
 const QEN = "[Quiera](https://quiera.eu/en/)";
 
 export const MORE_GUIDES: Guide[] = [
-  /* ------------------------------------------------------------ Dynamic Island */
   {
     slug: "dynamic-island-windows",
     category: "island",
@@ -338,7 +337,6 @@ export const MORE_GUIDES: Guide[] = [
     },
   },
 
-  /* ------------------------------------------------------------ Music */
   {
     slug: "spotify-lyrics-pc",
     category: "music",
@@ -539,7 +537,6 @@ export const MORE_GUIDES: Guide[] = [
     },
   },
 
-  /* ------------------------------------------------------------ Launcher & productivity */
   {
     slug: "spotlight-for-windows",
     category: "productivity",
@@ -818,7 +815,6 @@ export const MORE_GUIDES: Guide[] = [
     },
   },
 
-  /* ------------------------------------------------------------ Files & phone */
   {
     slug: "send-file-pc-to-iphone",
     category: "files",
@@ -938,7 +934,6 @@ export const MORE_GUIDES: Guide[] = [
     },
   },
 
-  /* ------------------------------------------------------------ Calendar & calls */
   {
     slug: "meetings-on-windows-desktop",
     category: "calendar",
@@ -1128,7 +1123,6 @@ export const MORE_GUIDES: Guide[] = [
     },
   },
 
-  /* ------------------------------------------------------------ Sound & devices */
   {
     slug: "change-audio-output-windows",
     category: "devices",

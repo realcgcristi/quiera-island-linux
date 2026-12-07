@@ -10,79 +10,106 @@
 // animation; progress drawn per frame with a transform; new layout with
 // synced lyrics, shuffle and repeat; accent colour from the cover.
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import {
-  animate,
   AnimatePresence,
   motion,
   useAnimate,
   useMotionValue,
   useMotionValueEvent,
+  useReducedMotion,
   type MotionValue,
 } from "motion/react";
 import * as media from "../../ipc/media";
 import type { MediaState } from "../../ipc/media";
+import { LINUX } from "../../ipc/capabilities";
+import { openLink } from "../../ipc/notifications";
 import type { Size } from "../../island/geometry";
 import type { Surface } from "../../machine/island-machine";
 import { NoteIcon, PauseIcon, PlayIcon, RepeatIcon, ShuffleIcon, SkipIcon } from "./icons";
-import { activeLine, fitFontSize, useLyrics, wordsSung, type LyricLine } from "./lyrics";
+import { activeLine, estimate, fitFontSize, joinSyllables, useLyrics, wordsSung, type LyricLine } from "./lyrics";
 import { Marquee } from "./Marquee";
 import { formatRemaining, formatTime, positionAt, trackKey } from "./progress";
 import { setOptimisticPlaying, useMedia } from "./store";
+import { setSongSync, useSongSync } from "./sync";
 import { useT } from "../../i18n";
+import { useSettings } from "../../settings/store";
 import "./media.css";
 
 const ignore = () => {};
 
-/** Sizes of the media views; lyrics make room for themselves. */
+/** sizes of the media views; lyrics make room for themselves. */
 export function mediaSize(
   surface: Surface,
   state: MediaState | null | undefined,
   lyrics: "word" | "phrase" | null,
+  songsV2 = false,
 ): Size | undefined {
   const hasLyrics = lyrics !== null;
-  // One real word at a time needs little room; an estimated half-phrase more.
+  // one real word at a time needs little room; an estimated half-phrase more.
   if (surface === "activity") {
-    if (lyrics === "word") return [236, 34, 17];
-    if (lyrics === "phrase") return [320, 34, 17];
+    if (hasLyrics) return [352, 34, 17];
     return undefined;
   }
   if (surface === "expanded") {
     if (!state) return undefined;
-    return hasLyrics ? [650, 176, 30] : [400, 176, 30];
+    return hasLyrics ? [650, songsV2 ? 192 : 176, 30] : [400, 176, 30];
   }
   return undefined;
 }
 
-/** Playback clock updates, at most this often. */
+/** playback clock updates, at most this often. */
 const CLOCK_INTERVAL_MS = 1000 / 30;
 
 /**
- * Playback position in ms as a motion value, advanced up to 30 times a second while
- * playing (no React render per frame).
+ * playback position in ms as a motion value, advanced up to 30 times a second while
+ * playing (no react render per frame).
  */
 function usePlaybackClock(state: MediaState): MotionValue<number> {
   const clock = useMotionValue(positionAt(state, Date.now()) ?? 0);
+  const key = `${trackKey(state)}:${state.source}`;
+  const sample = useRef({ key, position: clock.get(), at: performance.now(), rate: 0, seek: state.seekRevision });
+  useLayoutEffect(() => {
+    const now = performance.now();
+    const previous = sample.current;
+    const measured = positionAt(state, Date.now());
+    const same = previous.key === key && previous.seek === state.seekRevision;
+    const limit = state.durationMs ?? Infinity;
+    const current = Math.min(limit, Math.max(clock.get(), previous.position + (now - previous.at) * previous.rate));
+    const reported = measured ?? (same ? current : 0);
+    const rate = state.playing && measured !== null ? (state.rate ?? 1) : 0;
+    const error = reported - current;
+    const continuous = same && state.seekRevision !== undefined && previous.rate > 0 && rate > 0 && Math.abs(error) < 1250;
+    const jitter = same && rate > 0 && error < 0 && error > -90;
+    const correction = continuous ? Math.max(-0.15, Math.min(0.15, error / 1600)) : 0;
+    const position = continuous ? current : reported;
+    sample.current = { key, position, at: now, rate: rate * (1 + correction), seek: state.seekRevision };
+    if (continuous || !jitter) clock.set(position);
+  }, [state.positionMs, state.positionAt, state.durationMs, state.playing, state.rate, state.seekRevision, clock, key]);
+  const running = state.playing && state.positionMs !== null && state.rate !== 0;
   useEffect(() => {
+    if (!running) return;
     let frame = 0;
     let last = 0;
-    const tick = (now: number = performance.now()) => {
-      // 30 updates a second follow words and the progress bar closely
-      // enough; every frame of a fast screen would only cost redraws.
+    const tick = (now: number) => {
       if (now - last >= CLOCK_INTERVAL_MS) {
         last = now;
-        clock.set(positionAt(state, Date.now()) ?? 0);
+        const { position, at, rate } = sample.current;
+        const next = Math.min(state.durationMs ?? Infinity, position + Math.max(0, now - at) * rate);
+        if (next > clock.get()) clock.set(next);
       }
-      if (state.playing) frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     };
-    tick();
+    frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [state, clock]);
+  }, [state.durationMs, running, clock]);
   return clock;
 }
 
-/** Cover art with Bloom's flip between tracks; a note when there is none. */
-function Art({ url, size, radius }: { url: string | null; size: number; radius: number }) {
+/** cover art with bloom's flip between tracks; a note when there is none. */
+function Art({ url, size, radius, flat = false }: { url: string | null; size: number; radius: number; flat?: boolean }) {
+  const away = flat ? { scale: 0.96, opacity: 0 } : { rotateY: 90, opacity: 0 };
+  const here = flat ? { scale: 1, opacity: 1 } : { rotateY: 0, opacity: 1 };
   return (
     <div className="media-art" style={{ width: size, height: size, borderRadius: radius }}>
       <AnimatePresence mode="wait" initial={false}>
@@ -92,19 +119,19 @@ function Art({ url, size, radius }: { url: string | null; size: number; radius: 
             src={url}
             alt=""
             draggable={false}
-            initial={{ rotateY: 90, opacity: 0 }}
-            animate={{ rotateY: 0, opacity: 1 }}
-            exit={{ rotateY: -90, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            initial={away}
+            animate={here}
+            exit={flat ? away : { rotateY: -90, opacity: 0 }}
+            transition={{ duration: flat ? 0.18 : 0.3, ease: "easeInOut" }}
           />
         ) : (
           <motion.div
             key="none"
             className="media-art-none"
-            initial={{ rotateY: 90, opacity: 0 }}
-            animate={{ rotateY: 0, opacity: 1 }}
-            exit={{ rotateY: -90, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            initial={away}
+            animate={here}
+            exit={flat ? away : { rotateY: -90, opacity: 0 }}
+            transition={{ duration: flat ? 0.18 : 0.3, ease: "easeInOut" }}
           >
             <NoteIcon size={Math.round(size * 0.45)} />
           </motion.div>
@@ -114,10 +141,36 @@ function Art({ url, size, radius }: { url: string | null; size: number; radius: 
   );
 }
 
-/** Activity bars. Decorative for now: they move with playback, not with the sound. */
+/** activity bars. decorative for now: they move with playback, not with the sound. */
 function Bars({ playing, height = 12 }: { playing: boolean; height?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const scheduled = LINUX && playing;
+  useLayoutEffect(() => {
+    if (!scheduled || !ref.current) return;
+    const bars = Array.from(ref.current.querySelectorAll("i"));
+    const offsets = [0, 300, 600, 150];
+    const began = performance.now();
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const elapsed = performance.now() - began;
+      let next = 180;
+      for (const [index, bar] of bars.entries()) {
+        const phase = (elapsed + offsets[index]) % 1800;
+        const step = Math.floor(phase / 180);
+        const level = step < 5 ? step : 9 - step;
+        bar.style.transform = `scaleY(${0.3 + level * 0.175})`;
+        next = Math.min(next, 180 - (phase % 180) + (step % 5 === 4 ? 180 : 0));
+      }
+      timer = setTimeout(tick, Math.max(4, Math.ceil(next)));
+    };
+    tick();
+    return () => {
+      clearTimeout(timer);
+      for (const bar of bars) bar.style.removeProperty("transform");
+    };
+  }, [scheduled]);
   return (
-    <span className={`media-bars ${playing ? "media-bars--playing" : ""}`} style={{ height }} aria-hidden="true">
+    <span ref={ref} className={`media-bars ${scheduled ? "media-bars--scheduled" : playing ? "media-bars--playing" : ""}`} style={{ height }} aria-hidden="true">
       <i />
       <i />
       <i />
@@ -131,7 +184,7 @@ function accentStyle(accent: string): CSSProperties {
 }
 
 /**
- * Follows the line and the number of words sung, rendering only when one of
+ * follows the line and the number of words sung, rendering only when one of
  * them changes (not every frame).
  */
 function useSungWords(lines: LyricLine[], clock: MotionValue<number>): { index: number; sung: number } {
@@ -141,56 +194,54 @@ function useSungWords(lines: LyricLine[], clock: MotionValue<number>): { index: 
   };
   const [at, setAt] = useState(initial);
   const ref = useRef(at);
-  useMotionValueEvent(clock, "change", (pos) => {
+  const update = (pos: number) => {
     const index = activeLine(lines, pos);
     const sung = wordsSung(lines[index], pos);
     if (index !== ref.current.index || sung !== ref.current.sung) {
       ref.current = { index, sung };
       setAt(ref.current);
     }
-  });
+  };
+  useMotionValueEvent(clock, "change", update);
+  useLayoutEffect(() => update(clock.get()), [lines, clock]);
   return at;
 }
 
-/** The word being sung, one after another (compact pill). */
-function CurrentWord({ lines, state }: { lines: LyricLine[]; state: MediaState }) {
-  const clock = usePlaybackClock(state);
-  const { index, sung } = useSungWords(lines, clock);
-  const line = lines[index];
-  const word = line && sung > 0 ? line.words[sung - 1].text : line && !line.text ? "♪" : "";
-  return (
-    <span className="media-word">
-      <AnimatePresence initial={false} mode="popLayout">
-        {word && (
-          <motion.span
-            key={`${index}:${sung}`}
-            className="media-word-text"
-            initial={{ y: 7, opacity: 0, filter: "blur(2px)" }}
-            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-            exit={{ y: -7, opacity: 0, filter: "blur(2px)" }}
-            transition={{ duration: 0.18, ease: [0.33, 1, 0.68, 1] }}
-          >
-            {word}
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </span>
-  );
+function CurrentLine({ lines, state }: { lines: LyricLine[]; state: MediaState }) {
+  const { positionMs, positionAt: at, playing, rate, durationMs } = state;
+  const [index, setIndex] = useState(() => activeLine(lines, positionAt(state, Date.now()) ?? 0));
+  useLayoutEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const speed = rate ?? 1;
+    const update = () => {
+      const position = positionAt({ positionMs, positionAt: at, playing, rate, durationMs }, Date.now());
+      const line = activeLine(lines, position ?? 0);
+      setIndex(line);
+      const next = lines[line + 1];
+      if (playing && at > 0 && speed > 0 && position !== null && next && (durationMs === null || next.time <= durationMs)) {
+        timer = setTimeout(update, Math.max(4, Math.ceil((next.time - position) / speed)));
+      }
+    };
+    update();
+    return () => clearTimeout(timer);
+  }, [lines, positionMs, at, playing, rate, durationMs]);
+  const text = lines[index]?.text || state.title;
+  return <div className="media-word"><span className="media-word-text">{text}</span></div>;
 }
 
-/** Compact pill while music plays: cover, the word being sung, bars. */
+/** compact pill while music plays: cover, the word being sung, bars. */
 export function MediaActivity() {
   const { state, accent } = useMedia();
   const lines = useLyrics(state);
   return (
     <div className="media-activity" style={accentStyle(accent)}>
       <Art url={state?.artwork ?? null} size={20} radius={6} />
-      {state && lines && <CurrentWord key={trackKey(state)} lines={lines} state={state} />}
+      {state && lines && <CurrentLine key={trackKey(state)} lines={lines} state={state} />}
       <Bars playing={state?.playing ?? false} />
     </div>
   );
 }
-/** A new track: cover, title and artist for a moment. */
+/** a new track: cover, title and artist for a moment. */
 export function MediaPeek() {
   const t = useT().media;
   const { state, accent } = useMedia();
@@ -206,7 +257,7 @@ export function MediaPeek() {
   );
 }
 
-/** Previous / next with Bloom's push animation: the glyph slides out, a twin slides in. */
+/** previous / next with bloom's push animation: the glyph slides out, a twin slides in. */
 function SkipButton({ back, disabled, onPress }: { back: boolean; disabled: boolean; onPress(): void }) {
   const t = useT().media;
   const [scope, animateIn] = useAnimate();
@@ -313,69 +364,89 @@ function RepeatButton({ state }: { state: MediaState }) {
 }
 
 /**
- * Elapsed time, bar and time left. The bar follows the clock with a
+ * elapsed time, bar and time left. the bar follows the clock with a
  * transform (no layout); the times re-render only when a second changes.
  */
-function Progress({ state, clock }: { state: MediaState; clock: MotionValue<number> }) {
+function Progress({ state, clock, duration }: { state: MediaState; clock: MotionValue<number>; duration: number | null }) {
   const t = useT().media;
-  const duration = state.durationMs ?? 0;
+  const length = duration ?? 0;
+  const ratio = (pos: number) => length > 0 ? Math.max(0, Math.min(1, pos / length)) : 0;
+  const fraction = useMotionValue(ratio(clock.get()));
   const [dragging, setDragging] = useState<number | null>(null);
   const [second, setSecond] = useState(() => Math.floor(clock.get() / 1000));
+  const pointer = useRef<{ id: number; x: number; moved: boolean } | null>(null);
   const shown = dragging ?? second * 1000;
-  const fraction = useMotionValue(duration > 0 ? clock.get() / duration : 0);
+  const seek = state.canSeek && length > 0 && state.positionMs !== null;
+  useLayoutEffect(() => fraction.set(ratio(clock.get())), [length, clock, fraction]);
   useMotionValueEvent(clock, "change", (pos) => {
-    fraction.set(duration > 0 ? pos / duration : 0);
+    fraction.set(ratio(pos));
     const s = Math.floor(pos / 1000);
     if (s !== second) setSecond(s);
   });
-
-  const commit = () => {
-    if (dragging === null) return;
-    media.seek(dragging).catch(ignore);
+  const point = (event: PointerEvent<HTMLInputElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (event.clientX - bounds.left) / Math.max(1, bounds.width))) * length;
+  };
+  const cancel = () => {
+    pointer.current = null;
     setDragging(null);
   };
-
   return (
     <div className="media-progress">
-      <span className="media-time">{formatTime(shown)}</span>
-      <div className="media-track">
-        <motion.div className="media-fill" style={{ scaleX: dragging !== null ? dragging / duration : fraction }} />
-        {state.canSeek && (
-          <input
-            type="range"
-            className="media-seek"
-            min={0}
-            max={duration}
-            step={500}
-            value={shown}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setDragging(clock.get());
+      <span className="media-time">{state.positionMs === null ? "--:--" : formatTime(shown)}</span>
+      <div className="media-track" title={duration === null ? t.unknownDuration : undefined}>
+        <motion.div className="media-fill" style={{ scaleX: dragging !== null ? ratio(dragging) : fraction }} />
+        {seek && (
+          <input type="range" className="media-seek" min={0} max={length} step={1000}
+            value={Math.min(length, shown)}
+            onPointerDown={(event) => {
+              if (event.button !== 0 || pointer.current) return;
+              event.preventDefault();
+              event.stopPropagation();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              pointer.current = { id: event.pointerId, x: event.clientX, moved: false };
             }}
-            onChange={(e) => setDragging(Number(e.target.value))}
-            onPointerUp={commit}
-            onKeyUp={commit}
-            onClick={(e) => e.stopPropagation()}
+            onPointerMove={(event) => {
+              const drag = pointer.current;
+              if (!drag || drag.id !== event.pointerId) return;
+              if (Math.abs(event.clientX - drag.x) >= 5) drag.moved = true;
+              if (drag.moved) setDragging(point(event));
+            }}
+            onPointerUp={(event) => {
+              const drag = pointer.current;
+              if (!drag || drag.id !== event.pointerId) return;
+              const to = point(event);
+              const width = Math.max(1, event.currentTarget.getBoundingClientRect().width);
+              const distance = Math.abs(to - clock.get()) / length * width;
+              if (drag.moved || distance >= 7) media.seek(Math.round(to)).catch(ignore);
+              cancel();
+            }}
+            onPointerCancel={cancel}
+            onLostPointerCapture={cancel}
+            onChange={(event) => {
+              if (!pointer.current) media.seek(Number(event.currentTarget.value)).catch(ignore);
+            }}
+            onClick={(event) => event.stopPropagation()}
             aria-label={t.position}
           />
         )}
       </div>
-      <span className="media-time media-time--end">{formatRemaining(shown, duration)}</span>
+      <span className="media-time media-time--end">{duration === null ? "--:--" : formatRemaining(shown, duration)}</span>
     </div>
   );
 }
 
-/** Height of one lyrics row and of the window (five rows). */
+/** height of one lyrics row and of the window (five rows). */
 const ROW = 27;
 const LYRICS_HEIGHT = ROW * 5;
-/** Rows above the current line: the one sung just before stays in view. */
+/** rows above the current line: the one sung just before stays in view. */
 const ROWS_ABOVE = 1;
 const LYRIC_FONT = { size: 15, min: 10, weight: 800 };
 
 let measureCanvas: HTMLCanvasElement | null = null;
 
-/** Each line's font size for a column `width` px wide. */
-function useFittedSizes(lines: LyricLine[], width: number): number[] {
+/** each line's font size for a column `width` px wide. */
+function useFittedSizes(lines: LyricLine[], width: number, font = LYRIC_FONT): number[] {
   const [sizes, setSizes] = useState<number[]>([]);
   useEffect(() => {
     if (width <= 0) return;
@@ -383,45 +454,72 @@ function useFittedSizes(lines: LyricLine[], width: number): number[] {
     const ctx = measureCanvas.getContext("2d");
     if (!ctx) return;
     const family = getComputedStyle(document.documentElement).getPropertyValue("--font-display");
-    ctx.font = `${LYRIC_FONT.weight} ${LYRIC_FONT.size}px ${family}`;
+    ctx.font = `${font.weight} ${font.size}px ${family}`;
     setSizes(
-      lines.map((l) => fitFontSize(ctx.measureText(l.text || "♪").width, width, LYRIC_FONT.size, LYRIC_FONT.min)),
+      lines.map((l) => fitFontSize(ctx.measureText(l.text || "♪").width, width, font.size, font.min)),
     );
-  }, [lines, width]);
+  }, [lines, width, font]);
   return sizes;
 }
 
-/**
- * Synced lyrics, one phrase per row. In the current line each word turns
- * white when it is sung; the other lines are dimmer and softer the further
- * they are. Clicking a line jumps there.
- */
-function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionValue<number>; canSeek: boolean }) {
-  const { index, sung } = useSungWords(lines, clock);
+function useFollow(index: number, row: number) {
   const box = useRef<HTMLDivElement>(null);
+  const previous = useRef<number | null>(null);
   const [width, setWidth] = useState(0);
-  const sizes = useFittedSizes(lines, width);
-  const y = useMotionValue((ROWS_ABOVE - Math.max(index, 0)) * ROW);
-  const first = useRef(true);
+  const [top, setTop] = useState(0);
+  const reduce = useReducedMotion();
+  const preference = useSettings().general.motion;
+  const smooth = preference === "full" || (preference === "system" && !reduce);
+  const target = Math.max(0, index) * row;
 
-  useEffect(() => {
-    if (box.current) setWidth(box.current.clientWidth);
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const resize = () => setWidth(node.clientWidth);
+    const observer = new ResizeObserver(resize);
+    observer.observe(node);
+    resize();
+    return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const target = (ROWS_ABOVE - Math.max(index, 0)) * ROW;
-    if (first.current) {
-      first.current = false;
-      y.set(target);
-      return;
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const animate = previous.current !== null && smooth && Math.abs(node.scrollTop - target) <= row * 3;
+    previous.current = index;
+    if (animate) node.scrollTo({ top: target, behavior: "smooth" });
+    else {
+      node.scrollTop = target;
+      setTop(Math.floor(node.scrollTop / row));
     }
-    const controls = animate(y, target, { type: "spring", stiffness: 240, damping: 30 });
-    return () => controls.stop();
-  }, [index, y]);
+  }, [index, row, smooth, target]);
+
+  const scroll = () => setTop(Math.floor((box.current?.scrollTop ?? 0) / row));
+  const wheel = (event: React.WheelEvent) => {
+    if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) event.stopPropagation();
+  };
+  const recenter = () => {
+    if (box.current) box.current.scrollTop = target;
+    scroll();
+  };
+  return { box, width, top, scroll, wheel, recenter, browsing: Math.abs(top * row - target) > row * 2 };
+}
+
+/**
+ * synced lyrics, one phrase per row. in the current line each word turns
+ * white when it is sung; the other lines are dimmer and softer the further
+ * they are. clicking a line jumps there.
+ */
+function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionValue<number>; canSeek: boolean }) {
+  const t = useT().media;
+  const { index, sung } = useSungWords(lines, clock);
+  const follow = useFollow(index, ROW);
+  const sizes = useFittedSizes(lines, follow.width);
 
   return (
-    <div ref={box} className="lyrics" style={{ height: LYRICS_HEIGHT }}>
-      <motion.div className="lyrics-track" style={{ y }}>
+    <div ref={follow.box} className="lyrics" style={{ height: LYRICS_HEIGHT }}
+      onWheel={follow.wheel} tabIndex={0} role="region" aria-label={t.lyrics}>
+      <div className="lyrics-track" style={{ paddingTop: ROWS_ABOVE * ROW, paddingBottom: LYRICS_HEIGHT - 2 * ROW }}>
         {lines.map((line, i) => (
           <div
             key={i}
@@ -442,24 +540,116 @@ function Lyrics({ lines, clock, canSeek }: { lines: LyricLine[]; clock: MotionVa
               : line.text || "♪"}
           </div>
         ))}
-      </motion.div>
+      </div>
     </div>
   );
 }
 
-/** The open panel: player on the left, synced lyrics on the right. */
+const V2_FONT = { size: 17, min: 11, weight: 750 };
+const V2_ROW = 29;
+const V2_HEIGHT = 134;
+
+function LyricsSync({ state }: { state: MediaState }) {
+  const t = useT().media;
+  const offset = useSongSync(state);
+  const [shown, show] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!shown) return;
+    const close = (event: globalThis.PointerEvent) => {
+      if (event.target instanceof Node && !controls.current?.contains(event.target)) show(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [shown]);
+  return <div ref={controls} className="lyrics-sync" onKeyDown={(event) => {
+    if (event.key === "Escape" && shown) { event.stopPropagation(); show(false); }
+  }}>
+    <button type="button" className="lyrics-sync-toggle" aria-expanded={shown} onClick={() => show(!shown)}>{t.songSync}</button>
+    {shown && <div className="lyrics-sync-controls">
+      <button type="button" aria-label={t.earlier} title={t.earlier} disabled={offset <= -5000} onClick={() => setSongSync(state, offset - 50)}>−</button>
+      <output>{offset > 0 ? "+" : ""}{offset} ms</output>
+      <button type="button" aria-label={t.later} title={t.later} disabled={offset >= 5000} onClick={() => setSongSync(state, offset + 50)}>+</button>
+      <button type="button" aria-label={t.resetSongSync} title={t.resetSongSync} disabled={offset === 0} onClick={() => setSongSync(state, 0)}>↺</button>
+    </div>}
+  </div>;
+}
+
+function Karaoke({ lines, clock, canSeek, state }: { lines: LyricLine[]; clock: MotionValue<number>; canSeek: boolean; state: MediaState }) {
+  const t = useT().media;
+  const { estimateWords } = useSettings().media;
+  const vectors = useMemo(() => lines.map((line, i) => {
+    if (line.wordSync) return { ...line, words: joinSyllables(line.words) };
+    return estimateWords ? { ...line, words: estimate(line, lines[i + 1]) } : line;
+  }), [lines, estimateWords]);
+  const { index, sung } = useSungWords(vectors, clock);
+  const follow = useFollow(index, V2_ROW);
+  const sizes = useFittedSizes(lines, follow.width, V2_FONT);
+  const line = vectors[index];
+  const timed = line?.wordSync || (line?.words.length ?? 0) > 1;
+  const mode = line?.wordSync ? t.timingWord : timed ? t.timingEstimated : t.timingLine;
+
+  const start = Math.max(0, follow.top - 8);
+  const credit = lines[0]?.credit;
+  return (
+    <div className="lyrics-v2-pane">
+      <div className="lyrics-v2-info">
+        {follow.browsing ? <button type="button" className="lyrics-v2-follow" onClick={follow.recenter}>{t.followLyrics}</button>
+          : <span>{mode}</span>}
+        {credit && <span className="lyrics-v2-credit">
+          <button type="button" onClick={() => openLink(credit.url).catch(ignore)}>{t.lyricsFrom(credit.label)}</button>
+          {credit.author && credit.authorUrl && <button type="button"
+            onClick={() => openLink(credit.authorUrl!).catch(ignore)}>{credit.author}</button>}
+        </span>}
+        {state.title && <LyricsSync state={state} />}
+      </div>
+      <div ref={follow.box} className="lyrics lyrics-v2" style={{ height: V2_HEIGHT }}
+        onScroll={follow.scroll} onWheel={follow.wheel} tabIndex={0} role="region" aria-label={t.lyrics} data-browsing={follow.browsing}>
+      <div className="lyrics-track" style={{ height: (lines.length - 1) * V2_ROW + V2_HEIGHT }}>
+        {vectors.slice(start, follow.top + 13).map((row, i) => {
+          const at = start + i;
+          const active = at === index;
+          const synced = active && (row.wordSync || row.words.length > 1);
+          const content = synced ? row.words.map((word, k) => (
+            <span key={k} className={k === sung - 1 ? "lyrics-v2-current" : undefined}>
+              {word.text}{word.gap ?? " "}
+            </span>
+          )) : row.text || "♪";
+          return (
+            <button key={at} type="button" className="lyrics-v2-line"
+              data-active={active}
+              data-word-sync={synced}
+              data-past={at < index}
+              data-distance={Math.min(3, Math.abs(at - index))}
+              aria-current={active ? "true" : undefined}
+              disabled={!canSeek}
+              style={{ top: (at + 1) * V2_ROW, height: V2_ROW, fontSize: sizes[at] ?? V2_FONT.size }}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (Math.abs(clock.get() - row.time) > 80) media.seek(row.time).catch(ignore);
+              }}
+            >{content}</button>
+          );
+        })}
+      </div>
+      </div>
+    </div>
+  );
+}
+
+/** the open panel: player on the left, synced lyrics on the right. */
 export function MediaExpanded() {
   const { state, accent } = useMedia();
   if (!state) return null;
   return <Player state={state} accent={accent} />;
 }
 
-/** Swipes closer together than this count as one. */
+/** swipes closer together than this count as one. */
 const SWIPE_PAUSE_MS = 450;
 
 /**
- * Dots for the apps playing or paused, as an iPhone's page dots: the one
- * shown is a little bar, the ones playing are brighter. A dot shows its app.
+ * dots for the apps playing or paused, as an iphone's page dots: the one
+ * shown is a little bar, the ones playing are brighter. a dot shows its app.
  */
 function Sources({ state }: { state: MediaState }) {
   const t = useT().media;
@@ -485,7 +675,7 @@ function Sources({ state }: { state: MediaState }) {
   );
 }
 
-/** A sideways swipe (trackpad, tilted wheel) goes to the next or previous source. */
+/** a sideways swipe (trackpad, tilted wheel) goes to the next or previous source. */
 function useSourceSwipe(state: MediaState) {
   const last = useRef(0);
   return (e: React.WheelEvent) => {
@@ -505,17 +695,19 @@ function Player({ state, accent }: { state: MediaState; accent: string }) {
   const clock = usePlaybackClock(state);
   const lines = useLyrics(state);
   const swipe = useSourceSwipe(state);
+  const v2 = useSettings().media.songsV2;
+  const LyricView = v2 ? Karaoke : Lyrics;
   return (
-    <div className="media-expanded" style={accentStyle(accent)} onWheel={swipe}>
+    <div className={`media-expanded${v2 ? " media-expanded--v2" : ""}`} style={accentStyle(accent)} onWheel={swipe}>
       <div className="media-player">
         <div className="media-head">
-          <Art url={state.artwork} size={60} radius={14} />
+          <Art url={state.artwork} size={60} radius={14} flat={v2} />
           <div className="media-text">
             <Marquee text={state.title || t.unknownTitle} className="media-title media-title--lg" />
             <span className="media-artist">{state.artist}</span>
           </div>
         </div>
-        {state.durationMs !== null ? <Progress state={state} clock={clock} /> : <div className="media-progress" />}
+        <Progress state={state} clock={clock} duration={state.durationMs ?? lines?.[0]?.durationMs ?? null} />
         <div className="media-controls">
           <ShuffleButton state={state} />
           <SkipButton back disabled={!state.canPrevious} onPress={() => media.previous().catch(ignore)} />
@@ -525,7 +717,7 @@ function Player({ state, accent }: { state: MediaState; accent: string }) {
         </div>
         <Sources state={state} />
       </div>
-      {lines && <Lyrics key={trackKey(state)} lines={lines} clock={clock} canSeek={state.canSeek} />}
+      {lines && <LyricView key={trackKey(state)} lines={lines} clock={clock} canSeek={state.canSeek} state={state} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 /**
- * Media glyphs drawn for Quiera: filled, rounded, optically centred.
- * (Bloom's are Apple SF Symbols, whose licence limits them to Apple
+ * media glyphs drawn for quiera: filled, rounded, optically centred.
+ * (bloom's are apple sf symbols, whose licence limits them to apple
  * platforms, so none are reused.)
  */
 
@@ -11,7 +11,7 @@ interface IconProps {
 export function PlayIcon({ size = 24 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      {/* Shifted right: a triangle's visual centre sits left of its box centre. */}
+      {/* shifted right: a triangle's visual centre sits left of its box centre. */}
       <path
         fill="currentColor"
         d="M8.5 5.2v13.6c0 .9 1 1.45 1.76.97l10.5-6.8a1.15 1.15 0 0 0 0-1.94L10.26 4.23c-.77-.48-1.76.07-1.76.97Z"
@@ -29,7 +29,7 @@ export function PauseIcon({ size = 24 }: IconProps) {
   );
 }
 
-/** Two triangles pointing forward; mirrored for "previous". */
+/** two triangles pointing forward; mirrored for "previous". */
 export function SkipIcon({ size = 24, back = false }: IconProps & { back?: boolean }) {
   return (
     <svg
@@ -68,7 +68,7 @@ export function ShuffleIcon({ size = 24 }: IconProps) {
   );
 }
 
-/** Repeat; `one` adds the "1" of repeat-track. */
+/** repeat; `one` adds the "1" of repeat-track. */
 export function RepeatIcon({ size = 24, one = false }: IconProps & { one?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

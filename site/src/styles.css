@@ -1,4 +1,3 @@
-/* ---------------------------------------------------------------- Tokens */
 
 :root {
   --bg: #f6f6f4;
@@ -16,11 +15,11 @@
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
   --accent: #7136ff;
 
-  /* The site's own cursors (public/): the arrow everywhere, the hand on what can be clicked. */
+  /* the site's own cursors (public/): the arrow everywhere, the hand on what can be clicked. */
   --cursor: url("/cursor!.png") 2 1, default;
   --cursor-pointer: url("/cursor2.png") 7 1, pointer;
 
-  /* Served with the site (@fontsource), not from a font CDN: nothing blocks the first paint. */
+  /* served with the site (@fontsource), not from a font cdn: nothing blocks the first paint. */
   --font: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-display: "Urbanist Variable", "Inter Variable", "Segoe UI", system-ui, sans-serif;
 
@@ -63,7 +62,6 @@
   color-scheme: dark;
 }
 
-/* ---------------------------------------------------------------- Base */
 
 *,
 *::before,
@@ -135,7 +133,6 @@ button {
   transform: none;
 }
 
-/* ---------------------------------------------------------------- Buttons */
 
 .btn {
   display: inline-flex;
@@ -200,7 +197,6 @@ button {
   background: var(--surface-2);
 }
 
-/* ---------------------------------------------------------------- Nav */
 
 .nav {
   position: sticky;
@@ -317,7 +313,6 @@ button {
   height: 46px;
 }
 
-/* ---------------------------------------------------------------- Hero */
 
 .hero {
   padding: 96px 0 40px;
@@ -361,7 +356,7 @@ button {
   margin-top: 40px;
 }
 
-/* The split download button and its platform menu. */
+/* the split download button and its platform menu. */
 .download {
   position: relative;
 }
@@ -503,7 +498,6 @@ button {
   cursor: var(--cursor);
 }
 
-/* ---------------------------------------------------------------- Demo */
 
 .hero-demo {
   margin-top: 96px;
@@ -515,7 +509,7 @@ button {
   margin: 0 auto;
 }
 
-/* The bottom of the laptop melts into the page, so only the top of the screen shows. */
+/* the bottom of the laptop melts into the page, so only the top of the screen shows. */
 .laptop {
   mask-image: linear-gradient(to bottom, #000 58%, transparent 96%);
   -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 96%);
@@ -539,7 +533,7 @@ button {
   isolation: isolate;
 }
 
-/* An original wallpaper: warm rays falling from the top edge. */
+/* an original wallpaper: warm rays falling from the top edge. */
 .wallpaper {
   position: absolute;
   inset: 0;
@@ -604,7 +598,7 @@ button {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-/* Scene pills, with a bar filling while a scene plays by itself. */
+/* scene pills, with a bar filling while a scene plays by itself. */
 .scene-bar {
   position: relative;
   margin-top: -40px;
@@ -753,7 +747,6 @@ button {
   box-shadow: inset 0 -2px 0 var(--line);
 }
 
-/* ---------------------------------------------------------------- Band */
 
 .band {
   padding: 120px 16px 40px;
@@ -786,7 +779,6 @@ button {
   color: var(--text);
 }
 
-/* ---------------------------------------------------------------- Features */
 
 .features {
   width: min(980px, 100% - 32px);
@@ -881,7 +873,6 @@ a.feat:focus-visible .feat-try {
   transform: none;
 }
 
-/* ---------------------------------------------------------------- Numbers */
 
 .numbers {
   display: grid;
@@ -915,7 +906,6 @@ a.feat:focus-visible .feat-try {
   color: var(--text-2);
 }
 
-/* ---------------------------------------------------------------- FAQ */
 
 .faq {
   width: min(600px, 100% - 32px);
@@ -1001,7 +991,6 @@ a.feat:focus-visible .feat-try {
   color: var(--text-2);
 }
 
-/* ---------------------------------------------------------------- CTA */
 
 .cta-wrap {
   padding: 80px 0 100px;
@@ -1059,7 +1048,6 @@ a.feat:focus-visible .feat-try {
   font-size: 15px;
 }
 
-/* ---------------------------------------------------------------- Footer */
 
 .footer {
   padding: 80px 0 32px;
@@ -1161,7 +1149,6 @@ a.feat:focus-visible .feat-try {
   color: var(--bg);
 }
 
-/* ---------------------------------------------------------------- Narrow screens */
 
 @media (max-width: 900px) {
   .nav-links,
@@ -1299,7 +1286,7 @@ a.feat:focus-visible .feat-try {
   }
 }
 
-/* An original game scene for the "Games" demo: a night arena, a HUD. */
+/* an original game scene for the "games" demo: a night arena, a hud. */
 .wallpaper--game {
   background:
     radial-gradient(60% 50% at 50% 100%, rgba(255, 90, 60, 0.55), rgba(255, 90, 60, 0) 70%),
@@ -1349,7 +1336,6 @@ a.feat:focus-visible .feat-try {
   100% { opacity: 0; }
 }
 
-/* ---------------------------------------------------------------- Language, winget */
 
 .lang-switch {
   display: grid;

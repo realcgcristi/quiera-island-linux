@@ -1,8 +1,8 @@
-// Writes the rendered page into dist/index.html (French) and dist/en/index.html
-// (English), with their structured data, so search engines and link previews
-// read them without running JavaScript.
+// writes the rendered page into dist/index.html (french) and dist/en/index.html
+// (english), with their structured data, so search engines and link previews
+// read them without running javascript.
 //
-// The site's address (SITE_URL overrides it, e.g. for a preview) gives the
+// the site's address (SITE_URL overrides it, e.g. for a preview) gives the
 // canonical links, og:url and og:image, sitemap.xml and its line in robots.txt.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -17,7 +17,7 @@ const { render, faqs, REPO, DOWNLOAD, GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FE
 const site = (process.env.SITE_URL || "https://quiera.eu/").replace(/\/?$/, "/");
 const version = JSON.parse(readFileSync(join(root, "..", "src-tauri", "tauri.conf.json"), "utf8")).version;
 
-/** What changes from one language to the other in the page's head. */
+/** what changes from one language to the other in the page's head. */
 const LANGS = {
   fr: {
     url: site,
@@ -79,17 +79,17 @@ const LANGS = {
 
 // "<" escaped so no text can close the script element.
 const ld = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
-// Quotes and ampersands, for text put in an attribute.
+// quotes and ampersands, for text put in an attribute.
 const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
-// The two fonts the first screen uses, fetched with the page instead of after its CSS.
+// the two fonts the first screen uses, fetched with the page instead of after its css.
 const fonts = readdirSync(join(dist, "assets")).filter((f) => /^(inter|urbanist)-latin-wght-normal-.*\.woff2$/.test(f));
 if (fonts.length !== 2) throw new Error(`expected 2 fonts to preload, found ${fonts.length}`);
 
 const template = readFileSync(join(dist, "index.html"), "utf8");
 if (!template.includes('<div id="root"></div>')) throw new Error("dist/index.html: root element not found");
 
-/** Replaces one element of the head, which must be there exactly once. */
+/** replaces one element of the head, which must be there exactly once. */
 function swap(html, pattern, by) {
   const found = html.match(new RegExp(pattern, "g"));
   if (found?.length !== 1) throw new Error(`index.html: expected one ${pattern}, found ${found?.length ?? 0}`);
@@ -129,7 +129,7 @@ for (const [lang, page] of Object.entries(LANGS)) {
   };
   const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Quiera", url: page.url, inLanguage: lang };
 
-  // The English page is one folder down: its relative links climb one level.
+  // the english page is one folder down: its relative links climb one level.
   const up = lang === "fr" ? "./" : "../";
   const head = [
     ...fonts.map((f) => `<link rel="preload" href="${up}assets/${f}" as="font" type="font/woff2" crossorigin />`),
@@ -164,7 +164,7 @@ for (const [lang, page] of Object.entries(LANGS)) {
   sizes.push(`${lang} ${Math.round(html.length / 1024)} kB`);
 }
 
-// Served on unknown paths by Vercel, GitHub Pages, Netlify…
+// served on unknown paths by vercel, github pages, netlify…
 writeFileSync(
   join(dist, "404.html"),
   `<!doctype html>
@@ -193,8 +193,7 @@ writeFileSync(
 `,
 );
 
-/* ---------------------------------------------------------------- Guides */
-// Static pages from src/guides.ts (see scripts/guide-pages.mjs).
+// static pages from src/guides.ts (see scripts/guide-pages.mjs).
 
 const guides = guidePages({ GUIDES, GUIDES_INDEX, GUIDE_CATEGORIES, FEATURED_GUIDES, site, DOWNLOAD, REPO, englishImage: existsSync(join(dist, "og-image-en.png")) });
 for (const { path, html } of guides) {
@@ -206,7 +205,7 @@ const robots = ["User-agent: *", "Allow: /", "", `Sitemap: ${site}sitemap.xml`].
 writeFileSync(join(dist, "robots.txt"), robots);
 
 /* ---------------------------------------------------------------- sitemap.xml */
-// Each page with the date it last changed, and its other language when it has one.
+// each page with the date it last changed, and its other language when it has one.
 const today = new Date().toISOString().slice(0, 10);
 const LEGAL_UPDATED = "2026-11-08";
 const pairs = [
@@ -232,7 +231,7 @@ writeFileSync(
 );
 
 /* ---------------------------------------------------------------- llms.txt */
-// public/llms.txt, then every guide by family, for AI assistants that read it.
+// public/llms.txt, then every guide by family, for ai assistants that read it.
 const family = (c) =>
   `### ${c.fr.name} / ${c.en.name}\n\n` +
   GUIDES.filter((g) => g.category === c.id)

@@ -7,7 +7,6 @@
   padding: 4px 16px 14px;
 }
 
-/* ---- Wi-Fi, Bluetooth ---- */
 
 .ctl-toggles {
   display: flex;
@@ -70,7 +69,6 @@
   color: var(--text-3);
 }
 
-/* ---- Output button ---- */
 
 .ctl-current {
   display: flex;
@@ -108,7 +106,6 @@
   text-overflow: ellipsis;
 }
 
-/* ---- Pill sliders ---- */
 
 .ctl-pill {
   position: relative;
@@ -191,7 +188,7 @@
   color: var(--text-2);
 }
 
-/* The master volume: a white fill, its label inverting where the fill is. */
+/* the master volume: a white fill, its label inverting where the fill is. */
 .ctl-pill--big {
   height: 40px;
   border-radius: 13px;
@@ -219,7 +216,6 @@
   color: #ff453a;
 }
 
-/* ---- Lists below ---- */
 
 .ctl-section {
   display: flex;
@@ -240,7 +236,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  /* Three rows, the rest scrolls behind a fade. */
+  /* three rows, the rest scrolls behind a fade. */
   max-height: calc(3 * 34px + 2 * 6px);
   overflow-y: auto;
   scrollbar-width: none;

@@ -1,5 +1,5 @@
-//! Clicks through the closed island. Closed, the island sits on the tab
-//! strip of maximized windows (browsers, the Explorer); it lets clicks go
+//! clicks through the closed island. closed, the island sits on the tab
+//! strip of maximized windows (browsers, the explorer); it lets clicks go
 //! to them, and takes the pointer only when it rests on it:
 //!
 //! - a click under the island (closing a tab…) goes to the window there, and
@@ -10,11 +10,10 @@
 //!   takes the pointer, and the interface hears `REST_EVENT`;
 //! - files dragged onto it from elsewhere: it takes them at once (the shelf).
 //!
-//! The interface asks for this while the island is closed (and the setting
+//! the interface asks for this while the island is closed (and the setting
 //! is on); open, the island takes the pointer as any window.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter};
@@ -23,46 +22,46 @@ use super::geometry::PhysRect;
 use crate::platform;
 
 pub const REST_EVENT: &str = "island://rest";
-/// The pointer came onto the island (`true`) or left it, clicks going through.
+/// the pointer came onto the island (`true`) or left it, clicks going through.
 pub const NEAR_EVENT: &str = "island://near";
-/// How long the pointer slows on the island before it opens: two reads,
-/// felt as instant. Only a pointer crossing it fast does not open it.
+/// how long the pointer slows on the island before it opens: two reads,
+/// felt as instant. only a pointer crossing it fast does not open it.
 const REST: Duration = Duration::from_millis(30);
-/// A move smaller than this, between two reads, is slowing down (a hand is
+/// a move smaller than this, between two reads, is slowing down (a hand is
 /// never perfectly still).
 const STILL_PX: i32 = 10;
 const EVERY: Duration = Duration::from_millis(16);
 
-/// What a reading of the pointer leads to.
+/// what a reading of the pointer leads to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
     Nothing,
-    /// The pointer came onto the island, or left it (or a click sent it away).
+    /// the pointer came onto the island, or left it (or a click sent it away).
     Near(bool),
-    /// The island takes the pointer: it rested on it (`rest`), or brings files.
+    /// the island takes the pointer: it rested on it (`rest`), or brings files.
     Take {
         rest: bool,
     },
 }
 
-/// The rule, apart from Windows: fed the pointer at every read.
+/// the rule, apart from windows: fed the pointer at every read.
 #[derive(Debug, Default)]
 pub struct Gate {
-    /// Off after a click under the island, until the pointer leaves it.
+    /// off after a click under the island, until the pointer leaves it.
     disarmed: bool,
-    /// Where the pointer was at the last read inside, and since when still.
+    /// where the pointer was at the last read inside, and since when still.
     last: Option<(i32, i32)>,
     still_since: Option<Instant>,
-    /// The button was down at the last read.
+    /// the button was down at the last read.
     was_down: bool,
-    /// The island has taken the pointer: nothing more to decide.
+    /// the island has taken the pointer: nothing more to decide.
     taken: bool,
-    /// The interface was told the pointer is on the island.
+    /// the interface was told the pointer is on the island.
     near: bool,
 }
 
 impl Gate {
-    /// Starts again, as the island closes: if the pointer is on it then, it
+    /// starts again, as the island closes: if the pointer is on it then, it
     /// must leave before a rest counts.
     pub fn reset(&mut self, inside: bool) {
         *self = Gate {
@@ -84,15 +83,15 @@ impl Gate {
             self.still_since = None;
             return self.set_near(false);
         }
-        // Arriving with the button held: a drag from elsewhere (files for
-        // the shelf). Taken at once, so the drop lands on the island.
+        // arriving with the button held: a drag from elsewhere (files for
+        // the shelf). taken at once, so the drop lands on the island.
         if entering && down {
             self.taken = true;
             return Step::Take { rest: false };
         }
         self.last.get_or_insert(at);
         if pressed {
-            // A click under the island: it was for the window there.
+            // a click under the island: it was for the window there.
             self.disarmed = true;
             self.still_since = None;
             return self.set_near(false);
@@ -124,7 +123,7 @@ impl Gate {
     }
 }
 
-/// Where the island is on the screen: its window's corner, and its shape
+/// where the island is on the screen: its window's corner, and its shape
 /// in the window (physical pixels).
 #[derive(Default)]
 struct Shape {
@@ -143,8 +142,9 @@ impl Shape {
 
 static SHAPE: LazyLock<Mutex<Shape>> = LazyLock::new(Mutex::default);
 static GATE: LazyLock<Mutex<Gate>> = LazyLock::new(Mutex::default);
-/// The interface wants clicks to go through (the island is closed).
-static WANTED: AtomicBool = AtomicBool::new(false);
+/// the interface wants clicks to go through (the island is closed).
+static WANTED: Mutex<bool> = Mutex::new(false);
+static WAKE: Condvar = Condvar::new();
 
 pub fn remember_origin(x: i32, y: i32) {
     SHAPE.lock().unwrap_or_else(|e| e.into_inner()).origin = (x, y);
@@ -163,18 +163,21 @@ fn pointer_inside() -> Option<((i32, i32), bool, bool)> {
     Some(((x, y), down, inside))
 }
 
-/// Reads the pointer while clicks go through, and lets the island take it.
+/// reads the pointer while clicks go through, and lets the island take it.
 pub fn start(app: &AppHandle) {
+    #[cfg(target_os = "linux")]
+    if platform::capabilities().pass_through == Some(false) {
+        return;
+    }
     let app = app.clone();
     let spawned = std::thread::Builder::new()
         .name("quiera-pointer".into())
         .spawn(move || {
             loop {
-                std::thread::sleep(EVERY);
-                if !WANTED.load(Ordering::Relaxed) {
-                    continue;
-                }
+                let wanted = WANTED.lock().unwrap_or_else(|e| e.into_inner());
+                drop(WAKE.wait_while(wanted, |on| !*on).unwrap_or_else(|e| e.into_inner()));
                 let Some((at, down, inside)) = pointer_inside() else {
+                    std::thread::sleep(EVERY);
                     continue;
                 };
                 let step = GATE.lock().unwrap_or_else(|e| e.into_inner()).step(
@@ -195,6 +198,7 @@ pub fn start(app: &AppHandle) {
                     }
                     Step::Nothing => {}
                 }
+                std::thread::sleep(EVERY);
             }
         });
     if let Err(e) = spawned {
@@ -202,15 +206,17 @@ pub fn start(app: &AppHandle) {
     }
 }
 
-/// The interface: clicks go through the island (closed), or not (open).
+/// the interface: clicks go through the island (closed), or not (open).
 #[tauri::command]
 pub fn island_pass_through(on: bool) {
-    WANTED.store(on, Ordering::Relaxed);
+    let mut wanted = WANTED.lock().unwrap_or_else(|e| e.into_inner());
     if on {
         let inside = pointer_inside().is_some_and(|(_, _, inside)| inside);
         GATE.lock().unwrap_or_else(|e| e.into_inner()).reset(inside);
     }
     platform::set_island_click_through(on);
+    *wanted = on;
+    WAKE.notify_one();
 }
 
 #[cfg(test)]

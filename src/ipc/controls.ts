@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 export type RadioKind = "wifi" | "bluetooth";
 
-/** Mirrors `Controls` in `src-tauri/src/controls.rs`. */
+/** mirrors `Controls` in `src-tauri/src/controls.rs`. */
 export interface Controls {
   radios: { kind: RadioKind; on: boolean }[];
   outputs: { id: string; name: string; form: "headphones" | "headset" | "speakers" | "other"; default: boolean }[];

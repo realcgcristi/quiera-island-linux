@@ -1,4 +1,4 @@
-/** Whether the island is welcoming the user (first launch), shared by its views. */
+/** whether the island is welcoming the user (first launch), shared by its views. */
 import { useSyncExternalStore } from "react";
 import { welcomeDone, welcomeNeeded } from "../../ipc/welcome";
 
@@ -19,7 +19,7 @@ export function startWelcome(): void {
     .catch(() => {});
 }
 
-/** The welcome ended, finished or skipped. */
+/** the welcome ended, finished or skipped. */
 export function endWelcome(): void {
   publish(false);
   welcomeDone().catch(() => {});

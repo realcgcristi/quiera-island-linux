@@ -1,14 +1,14 @@
-//! App icons read from the shell, kept by key. A miss is kept for a while
+//! app icons read from the shell, kept by key. a miss is kept for a while
 //! too, so an app without an icon is not asked for again at every keystroke,
 //! but it is asked again later: the shell may not have had the icon yet (at
-//! sign-in, before Explorer is ready), and a miss kept for good left apps
-//! with a letter instead of their icon until Quiera restarted.
+//! sign-in, before explorer is ready), and a miss kept for good left apps
+//! with a letter instead of their icon until quiera restarted.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// How long a miss is believed before the shell is asked again.
+/// how long a miss is believed before the shell is asked again.
 pub const RETRY_AFTER: Duration = Duration::from_secs(30);
 
 enum Entry {
@@ -22,7 +22,7 @@ pub struct IconCache {
 }
 
 impl IconCache {
-    /// The icon for `key`, from the cache or else from `load`.
+    /// the icon for `key`, from the cache or else from `load`.
     pub fn get_or_load(
         &self,
         key: &str,
@@ -42,7 +42,7 @@ impl IconCache {
             Some(Entry::Missed(at)) if now.duration_since(*at) < RETRY_AFTER => return None,
             _ => {}
         }
-        // Not locked while the shell works: other icons are served meanwhile.
+        // not locked while the shell works: other icons are served meanwhile.
         let png = load();
         let entry = png.clone().map_or(Entry::Missed(now), Entry::Found);
         self.lock().insert(key.to_owned(), entry);

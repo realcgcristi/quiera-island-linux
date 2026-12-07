@@ -1,12 +1,12 @@
-//! What the system peeks watch on Windows:
+//! what the system peeks watch on windows:
 //!
 //! - power: `WM_POWERBROADCAST` on a hidden top-level window;
-//! - Caps Lock: its toggle state, read every 150 ms on that window's thread
-//!   (one cheap call; Windows sends no event for it without a keyboard hook,
-//!   which Quiera does not install);
-//! - default audio output and volume: Core Audio callbacks, handled on an
-//!   audio thread. A Bluetooth device's battery comes from the device
-//!   properties Windows keeps for it.
+//! - caps lock: its toggle state, read every 150 ms on that window's thread
+//!   (one cheap call; windows sends no event for it without a keyboard hook,
+//!   which quiera does not install);
+//! - default audio output and volume: core audio callbacks, handled on an
+//!   audio thread. a bluetooth device's battery comes from the device
+//!   properties windows keeps for it.
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -72,7 +72,6 @@ fn spawn(name: &str, f: impl FnOnce() -> windows::core::Result<()> + Send + 'sta
     }
 }
 
-// ---- Power and Caps Lock -------------------------------------------------
 
 const CAPS_TIMER: usize = 1;
 const CAPS_POLL_MS: u32 = 150;
@@ -115,7 +114,7 @@ unsafe fn run_window(handler: Handler) -> windows::core::Result<()> {
             lpszClassName: class,
             ..Default::default()
         });
-        // Top-level (not message-only): power broadcasts skip message-only windows.
+        // top-level (not message-only): power broadcasts skip message-only windows.
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW,
             class,
@@ -194,7 +193,6 @@ unsafe extern "system" fn window_proc(
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 
-// ---- Audio output and volume --------------------------------------------
 
 enum AudioMsg {
     DefaultChanged,
@@ -229,7 +227,7 @@ impl IMMNotificationClient_Impl for DeviceWatcher_Impl {
         role: ERole,
         _id: &PCWSTR,
     ) -> windows::core::Result<()> {
-        // Windows reports each role; the console role is the one people hear.
+        // windows reports each role; the console role is the one people hear.
         if flow == eRender && role == eConsole {
             let _ = self.tx.send(AudioMsg::DefaultChanged);
         }
@@ -252,7 +250,7 @@ struct VolumeWatcher {
 
 impl IAudioEndpointVolumeCallback_Impl for VolumeWatcher_Impl {
     fn OnNotify(&self, data: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> windows::core::Result<()> {
-        // SAFETY: Windows passes valid data for the duration of the call.
+        // SAFETY: windows passes valid data for the duration of the call.
         if let Some(d) = unsafe { data.as_ref() } {
             let _ = self.tx.send(AudioMsg::Volume {
                 scalar: d.fMasterVolume,
@@ -263,7 +261,7 @@ impl IAudioEndpointVolumeCallback_Impl for VolumeWatcher_Impl {
     }
 }
 
-/// The default output's id, volume control and current level.
+/// the default output's id, volume control and current level.
 struct Output {
     id: String,
     device: IMMDevice,
@@ -271,7 +269,7 @@ struct Output {
 }
 
 fn default_output(enumerator: &IMMDeviceEnumerator) -> Option<Output> {
-    // SAFETY: COM calls on this thread's apartment; the id string is freed.
+    // SAFETY: com calls on this thread's apartment; the id string is freed.
     unsafe {
         let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
         let raw = device.GetId().ok()?;
@@ -285,7 +283,7 @@ fn default_output(enumerator: &IMMDeviceEnumerator) -> Option<Output> {
 }
 
 fn level_of(volume: &IAudioEndpointVolume) -> Option<(u8, bool)> {
-    // SAFETY: plain COM getters.
+    // SAFETY: plain com getters.
     unsafe {
         Some((
             volume_percent(volume.GetMasterVolumeLevelScalar().ok()?),
@@ -295,7 +293,7 @@ fn level_of(volume: &IAudioEndpointVolume) -> Option<(u8, bool)> {
 }
 
 fn run_audio(handler: Handler) -> windows::core::Result<()> {
-    // SAFETY: COM for this thread; callbacks only post to the channel.
+    // SAFETY: com for this thread; callbacks only post to the channel.
     unsafe {
         CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
         let enumerator: IMMDeviceEnumerator =
@@ -349,19 +347,19 @@ fn run_audio(handler: Handler) -> windows::core::Result<()> {
                 }
             }
         }
-        // Keeps the registration alive for as long as the loop runs.
+        // keeps the registration alive for as long as the loop runs.
         drop(devices);
         Ok(())
     }
 }
 
-/** An audio endpoint's names and form, as Windows lists them. */
+/** an audio endpoint's names and form, as windows lists them. */
 pub(super) struct EndpointLabel {
-    /// The device's own name ("WH-1000XM4", "Realtek(R) Audio").
+    /// the device's own name ("wh-1000xm4", "realtek(r) audio").
     pub short: String,
-    /// The endpoint's full name ("Headphones (WH-1000XM4 Stereo)").
+    /// the endpoint's full name ("headphones (wh-1000xm4 stereo)").
     pub full: String,
-    /// The endpoint's own description ("Headphones", "Voicemeeter Input").
+    /// the endpoint's own description ("headphones", "voicemeeter input").
     pub desc: String,
     pub form: DeviceForm,
 }
@@ -393,8 +391,8 @@ pub(super) fn label_of(device: &IMMDevice) -> EndpointLabel {
 }
 
 fn describe(device: &IMMDevice) -> SystemPeek {
-    // The device's own name ("WH-1000XM4") reads better than the
-    // endpoint's ("Headphones (WH-1000XM4 Stereo)").
+    // the device's own name ("wh-1000xm4") reads better than the
+    // endpoint's ("headphones (wh-1000xm4 stereo)").
     let EndpointLabel {
         short: name, form, ..
     } = label_of(device);
@@ -413,7 +411,7 @@ fn describe(device: &IMMDevice) -> SystemPeek {
     }
 }
 
-/// Windows `EndpointFormFactor` values.
+/// windows `EndpointFormFactor` values.
 fn form_from(value: u32) -> DeviceForm {
     match value {
         1 => DeviceForm::Speakers,
@@ -423,9 +421,9 @@ fn form_from(value: u32) -> DeviceForm {
     }
 }
 
-/// The battery level Windows reports for a Bluetooth device
+/// the battery level windows reports for a bluetooth device
 /// (`DEVPKEY_Bluetooth_Battery`), looked up among the device nodes that
-/// share the audio endpoint's container. None when it reports none.
+/// share the audio endpoint's container. none when it reports none.
 fn battery_of(container: GUID) -> Option<u8> {
     const BATTERY: &str = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2";
     let filter = HSTRING::from(format!("System.Devices.ContainerId:=\"{{{container:?}}}\""));

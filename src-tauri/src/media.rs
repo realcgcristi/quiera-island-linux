@@ -1,7 +1,7 @@
-//! Now playing: what the system's media session reports, turned into the
+//! now playing: what the system's media session reports, turned into the
 //! state the island shows, plus the playback commands.
 //!
-//! The platform layer reports snapshots when something changes (no
+//! the platform layer reports snapshots when something changes (no
 //! polling); this module dedupes them, keeps the artwork in a small cache
 //! served through the `quiera-art` protocol, and emits `media://state`.
 
@@ -19,14 +19,14 @@ use crate::platform::{self, MediaCommand, MediaControl};
 pub const STATE_EVENT: &str = "media://state";
 pub const ART_SCHEME: &str = "quiera-art";
 
-/// Cover art as the media app provided it.
+/// cover art as the media app provided it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Artwork {
     pub bytes: Vec<u8>,
     pub mime: String,
 }
 
-/// One app playing or paused (Spotify, a browser…), for the island to
+/// one app playing or paused (spotify, a browser…), for the island to
 /// switch between them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct MediaSource {
@@ -34,7 +34,7 @@ pub struct MediaSource {
     pub playing: bool,
 }
 
-/// What the platform reports about the current media session.
+/// what the platform reports about the current media session.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MediaSnapshot {
     pub app_id: String,
@@ -44,24 +44,26 @@ pub struct MediaSnapshot {
     pub playing: bool,
     pub position_ms: Option<u64>,
     pub duration_ms: Option<u64>,
-    /// When `position_ms` was true (Unix time, ms): the UI extrapolates from it.
+    pub rate: Option<f64>,
+    pub seek_revision: Option<u32>,
+    /// when `position_ms` was true (unix time, ms): the ui extrapolates from it.
     pub position_at_ms: u64,
     pub can_seek: bool,
     pub can_previous: bool,
     pub can_next: bool,
     pub can_play_pause: bool,
-    /// None when the app does not report it.
+    /// none when the app does not report it.
     pub shuffle: Option<bool>,
     pub repeat: Option<RepeatMode>,
     pub can_shuffle: bool,
     pub can_repeat: bool,
     pub artwork: Option<Arc<Artwork>>,
-    /// Every source, in a stable order, and the one shown.
+    /// every source, in a stable order, and the one shown.
     pub sources: Vec<MediaSource>,
     pub source: u32,
 }
 
-/// Mirrors `MediaState` in `src/ipc/media.ts`.
+/// mirrors `MediaState` in `src/ipc/media.ts`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MediaState {
@@ -72,6 +74,10 @@ pub struct MediaState {
     pub playing: bool,
     pub position_ms: Option<u64>,
     pub duration_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seek_revision: Option<u32>,
     pub position_at: u64,
     pub can_seek: bool,
     pub can_previous: bool,
@@ -81,7 +87,7 @@ pub struct MediaState {
     pub repeat: Option<RepeatMode>,
     pub can_shuffle: bool,
     pub can_repeat: bool,
-    /// URL of the cover art, served by the `quiera-art` protocol.
+    /// url of the cover art, served by the `quiera-art` protocol.
     pub artwork: Option<String>,
     pub sources: Vec<MediaSource>,
     pub source: u32,
@@ -93,13 +99,17 @@ pub fn artwork_key(art: &Artwork) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// The URL a web view loads a custom-protocol resource from (Windows web
+/// the url a web view loads a custom-protocol resource from (windows web
 /// views see custom schemes as `http://<scheme>.localhost`).
 pub fn artwork_url(key: &str) -> String {
     crate::protocol::url(ART_SCHEME, key)
 }
 
 pub fn state_from(snapshot: &MediaSnapshot) -> MediaState {
+    let artwork = snapshot.artwork.as_ref().map(|art| {
+        let mut cache = ART.lock().unwrap_or_else(|e| e.into_inner());
+        artwork_url(&cache.insert(Arc::clone(art)))
+    });
     MediaState {
         app_id: snapshot.app_id.clone(),
         title: snapshot.title.clone(),
@@ -108,6 +118,8 @@ pub fn state_from(snapshot: &MediaSnapshot) -> MediaState {
         playing: snapshot.playing,
         position_ms: snapshot.position_ms,
         duration_ms: snapshot.duration_ms,
+        rate: snapshot.rate,
+        seek_revision: snapshot.seek_revision,
         position_at: snapshot.position_at_ms,
         can_seek: snapshot.can_seek,
         can_previous: snapshot.can_previous,
@@ -117,16 +129,13 @@ pub fn state_from(snapshot: &MediaSnapshot) -> MediaState {
         repeat: snapshot.repeat,
         can_shuffle: snapshot.can_shuffle,
         can_repeat: snapshot.can_repeat,
-        artwork: snapshot
-            .artwork
-            .as_deref()
-            .map(|a| artwork_url(&artwork_key(a))),
+        artwork,
         sources: snapshot.sources.clone(),
         source: snapshot.source,
     }
 }
 
-/// The last few covers, so a crossfade can still load the previous one.
+/// the last few covers, so a crossfade can still load the previous one.
 #[derive(Default)]
 pub struct ArtCache {
     entries: VecDeque<(String, Arc<Artwork>)>,
@@ -141,15 +150,23 @@ impl ArtCache {
         }
     }
 
-    pub fn insert(&mut self, art: Arc<Artwork>) {
+    pub fn insert(&mut self, art: Arc<Artwork>) -> String {
+        if let Some((key, _)) = self
+            .entries
+            .iter()
+            .find(|(_, cached)| Arc::ptr_eq(cached, &art))
+        {
+            return key.clone();
+        }
         let key = artwork_key(&art);
         if self.entries.iter().any(|(k, _)| *k == key) {
-            return;
+            return key;
         }
         if self.entries.len() == Self::CAPACITY {
             self.entries.pop_front();
         }
-        self.entries.push_back((key, art));
+        self.entries.push_back((key.clone(), art));
+        key
     }
 
     pub fn get(&self, key: &str) -> Option<Arc<Artwork>> {
@@ -160,7 +177,7 @@ impl ArtCache {
     }
 }
 
-// Separate statics: the platform may report a first snapshot before
+// separate statics: the platform may report a first snapshot before
 // `start_media` has returned the control handle.
 static STATE: Mutex<Option<MediaState>> = Mutex::new(None);
 static ART: Mutex<ArtCache> = Mutex::new(ArtCache::new());
@@ -169,16 +186,13 @@ static CONTROL: OnceLock<MediaControl> = OnceLock::new();
 pub fn start(handle: &AppHandle) {
     let handle = handle.clone();
     let control = platform::start_media(move |snapshot| {
-        if let Some(art) = snapshot.as_ref().and_then(|s| s.artwork.clone()) {
-            ART.lock().unwrap_or_else(|e| e.into_inner()).insert(art);
-        }
         let next = snapshot.as_ref().map(state_from);
         let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
         if *state == next {
             return;
         }
         if state.as_ref().map(|s| &s.app_id) != next.as_ref().map(|s| &s.app_id) {
-            // The app only, never what is playing: the log is not a listening history.
+            // the app only, never what is playing: the log is not a listening history.
             log::info!(
                 "media session: {}",
                 next.as_ref().map_or("none", |s| s.app_id.as_str())
@@ -209,27 +223,27 @@ pub fn start(handle: &AppHandle) {
     }
 }
 
-/// Serves `quiera-art://localhost/<key>` from the cover cache.
+/// serves `quiera-art://localhost/<key>` from the cover cache.
 pub fn serve_artwork(path: &str) -> Response<Vec<u8>> {
     let key = path.trim_start_matches('/');
     let art = ART.lock().unwrap_or_else(|e| e.into_inner()).get(key);
     let response = match art {
         Some(art) => Response::builder()
             .header(header::CONTENT_TYPE, art.mime.as_str())
-            // Lets the UI read the pixels (accent colour) from a canvas.
+            // lets the ui read the pixels (accent colour) from a canvas.
             .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
             .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
             .body(art.bytes.clone()),
         None => Response::builder()
             .status(StatusCode::NOT_FOUND)
-            // Not cached by the web view: it may come later.
+            // not cached by the web view: it may come later.
             .header(header::CACHE_CONTROL, "no-store")
             .body(Vec::new()),
     };
     response.unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-/// What is playing now, for a UI that starts (or reloads) after the last event.
+/// what is playing now, for a ui that starts (or reloads) after the last event.
 #[tauri::command]
 pub fn get_media() -> Option<MediaState> {
     STATE.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -245,7 +259,7 @@ fn send(command: MediaCommand) -> Result<(), String> {
     }
 }
 
-/// Shows and controls another source (a `MediaSource` id).
+/// shows and controls another source (a `MediaSource` id).
 #[tauri::command]
 pub fn media_select(id: u32) -> Result<(), String> {
     send(MediaCommand::Select(id))

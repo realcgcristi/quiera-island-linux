@@ -1,8 +1,8 @@
-//! Now playing on Windows, through the System Media Transport Controls
-//! (SMTC): what Spotify, browsers and most players publish to the media
-//! flyout. Event-driven: nothing runs until Windows reports a change.
+//! now playing on windows, through the system media transport controls
+//! (smtc): what spotify, browsers and most players publish to the media
+//! flyout. event-driven: nothing runs until windows reports a change.
 //!
-//! WinRT events arrive on arbitrary threads; they only post a message to a
+//! winrt events arrive on arbitrary threads; they only post a message to a
 //! worker thread, which reads the session and reports a snapshot.
 
 use std::sync::Arc;
@@ -24,9 +24,9 @@ use windows::Media::MediaPlaybackAutoRepeatMode as AutoRepeat;
 
 #[derive(Clone, Copy)]
 enum Msg {
-    /// The current session may have changed.
+    /// the current session may have changed.
     Rebind,
-    /// Something changed in the current session; `properties` when title,
+    /// something changed in the current session; `properties` when title,
     /// artist or cover did (they are costlier to read).
     Refresh {
         properties: bool,
@@ -34,16 +34,16 @@ enum Msg {
     Command(MediaCommand),
 }
 
-/// 100 ns ticks between 1601-01-01 (Windows) and 1970-01-01 (Unix).
+/// 100 ns ticks between 1601-01-01 (windows) and 1970-01-01 (unix).
 const UNIX_EPOCH_TICKS: i64 = 116_444_736_000_000_000;
 
-/// A WinRT `DateTime` (100 ns ticks since 1601) as Unix milliseconds.
+/// a winrt `DateTime` (100 ns ticks since 1601) as unix milliseconds.
 pub fn unix_ms(ticks: i64) -> u64 {
     u64::try_from((ticks - UNIX_EPOCH_TICKS) / 10_000).unwrap_or(0)
 }
 
-/// Position and duration in ms from SMTC timeline values (100 ns ticks).
-/// Apps that do not publish a timeline report zeros: no duration then.
+/// position and duration in ms from smtc timeline values (100 ns ticks).
+/// apps that do not publish a timeline report zeros: no duration then.
 pub fn timeline_ms(start: i64, end: i64, position: i64) -> (Option<u64>, Option<u64>) {
     if end <= start {
         return (None, None);
@@ -87,7 +87,7 @@ fn unbind(bound: Option<Bound>) {
     }
 }
 
-/// An event handler that only posts `msg` to the worker.
+/// an event handler that only posts `msg` to the worker.
 fn post<S, A>(tx: &Sender<Msg>, msg: Msg) -> TypedEventHandler<S, A>
 where
     S: RuntimeType + 'static,
@@ -118,9 +118,9 @@ fn is_playing(session: &Session) -> bool {
         .is_ok_and(|status| status == Status::Playing)
 }
 
-/// The session to show. One the user chose comes first, while it exists.
-/// Otherwise Windows' current one is not always right: it can stay on a
-/// paused video while music plays in another app. So what plays comes
+/// the session to show. one the user chose comes first, while it exists.
+/// otherwise windows' current one is not always right: it can stay on a
+/// paused video while music plays in another app. so what plays comes
 /// first, and while nothing plays the island stays where it was.
 fn pick(
     manager: &Manager,
@@ -142,8 +142,8 @@ fn pick(
         .or(current)
 }
 
-/// Play and pause in every session, so music starting behind a paused
-/// video is noticed. Re-subscribed only when the sessions change.
+/// play and pause in every session, so music starting behind a paused
+/// video is noticed. re-subscribed only when the sessions change.
 fn watch_all(sessions: &[Session], watched: &mut Vec<(Session, i64)>, tx: &Sender<Msg>) {
     if watched.len() == sessions.len() && watched.iter().zip(sessions).all(|((w, _), s)| w == s) {
         return;
@@ -163,7 +163,7 @@ fn run(
     rx: Receiver<Msg>,
     on_update: impl Fn(Option<MediaSnapshot>),
 ) -> windows::core::Result<()> {
-    // SAFETY: initialises COM for this worker thread only. The blocking
+    // SAFETY: initialises com for this worker thread only. the blocking
     // `join()` calls below need a multithreaded apartment.
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok()?;
     let manager = Manager::RequestAsync()?.join()?;
@@ -173,12 +173,12 @@ fn run(
 
     let mut bound: Option<Bound> = None;
     let mut watched = Vec::new();
-    // Every session, each with an id that stays while it exists.
+    // every session, each with an id that stays while it exists.
     let mut sources: Vec<(Session, u32)> = Vec::new();
     let mut next_id = 1u32;
-    // The source the user chose, while it exists.
+    // the source the user chose, while it exists.
     let mut chosen: Option<Session> = None;
-    // Title, artist and cover, re-read only when the app says they changed.
+    // title, artist and cover, re-read only when the app says they changed.
     let mut properties = Properties::default();
     let _ = tx.send(Msg::Rebind);
 
@@ -353,6 +353,8 @@ fn snapshot(
         playing,
         position_ms,
         duration_ms,
+        rate: None,
+        seek_revision: None,
         position_at_ms,
         can_seek: enabled(|c| c.IsPlaybackPositionEnabled()) && duration_ms.is_some(),
         can_previous: enabled(|c| c.IsPreviousEnabled()),
@@ -403,7 +405,7 @@ fn execute(session: &Session, command: MediaCommand) -> windows::core::Result<()
             session.TryChangePlaybackPositionAsync(ticks)?.join()?
         }
         MediaCommand::SetShuffle(active) => session.TryChangeShuffleActiveAsync(active)?.join()?,
-        // Handled by the worker: it picks the session.
+        // handled by the worker: it picks the session.
         MediaCommand::Select(_) => return Ok(()),
         MediaCommand::SetRepeat(mode) => {
             let mode = match mode {

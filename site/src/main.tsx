@@ -9,7 +9,7 @@ import type { Lang } from "./i18n";
 import "./styles.css";
 
 const root = document.getElementById("root") as HTMLElement;
-// Each language has its own page: quiera.eu in French, quiera.eu/en/ in English.
+// each language has its own page: quiera.eu in french, quiera.eu/en/ in english.
 const lang: Lang = document.documentElement.lang === "en" || location.pathname.startsWith("/en/") ? "en" : "fr";
 const app = (
   <React.StrictMode>
@@ -17,9 +17,9 @@ const app = (
   </React.StrictMode>
 );
 
-// Visits counted by Vercel Web Analytics: no cookies, nothing personal kept.
+// visits counted by vercel web analytics: no cookies, nothing personal kept.
 inject();
 
-// The built page arrives already rendered (scripts/prerender.mjs): take it over.
+// the built page arrives already rendered (scripts/prerender.mjs): take it over.
 if (root.hasChildNodes()) ReactDOM.hydrateRoot(root, app);
 else ReactDOM.createRoot(root).render(app);

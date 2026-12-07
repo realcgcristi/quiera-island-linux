@@ -1,7 +1,7 @@
 import type { Lang } from "../i18n";
 import { apps, files, type LaunchItem, type LaunchKind } from "./data";
 
-/** Lower case without accents: « Vidéos » finds « videos ». Keeps the length of precomposed text. */
+/** lower case without accents: « vidéos » finds « videos ». keeps the length of precomposed text. */
 export function fold(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -13,7 +13,7 @@ export type LaunchRow =
   | { type: "timer"; ms: number; pomodoro: boolean }
   | { type: "web"; query: string };
 
-/** A first word that lists one kind of file (src-tauri/src/files.rs, kind_word). */
+/** a first word that lists one kind of file (src-tauri/src/files.rs, kind_word). */
 const KIND_WORDS: Record<string, LaunchKind> = {};
 for (const w of ["image", "images", "img", "photo", "photos", "picture", "pictures", "capture", "captures", "screenshot", "screenshots"]) KIND_WORDS[w] = "image";
 for (const w of ["video", "videos", "film", "films", "movie", "movies", "clip", "clips"]) KIND_WORDS[w] = "video";
@@ -22,7 +22,7 @@ for (const w of ["document", "documents", "doc", "docs"]) KIND_WORDS[w] = "docum
 
 const SETTINGS_WORDS = ["reglages", "parametres", "settings", "preferences", "quiera"];
 
-/** As in the app (src/modules/launcher/results.ts). */
+/** as in the app (src/modules/launcher/results.ts). */
 const MAX_ROWS = 7;
 const MAX_APPS = 3;
 
@@ -32,7 +32,7 @@ function matchAt(item: LaunchItem, term: string): [number, number] | null {
   return at < 0 ? null : [at, at + term.length];
 }
 
-/** Earlier matches first, a match at a word's start before one inside a word. */
+/** earlier matches first, a match at a word's start before one inside a word. */
 function rank(item: LaunchItem, term: string): number {
   const title = fold(item.title);
   const at = title.indexOf(term);
@@ -75,7 +75,7 @@ export function timerRequests(query: string): { ms: number; pomodoro: boolean }[
   return total > 0 && total <= 24 * 60 * MINUTE ? [{ ms: total, pomodoro: false }] : [];
 }
 
-/** Settings, a timer or a calculation, the best apps, then files, and always a web search last. */
+/** settings, a timer or a calculation, the best apps, then files, and always a web search last. */
 export function search(query: string, lang: Lang): LaunchRow[] {
   const q = fold(query.trim());
   if (!q) return [];
@@ -101,7 +101,7 @@ export function search(query: string, lang: Lang): LaunchRow[] {
   return rows;
 }
 
-/** The launcher's height for so many rows (src/modules/launcher/search.ts). */
+/** the launcher's height for so many rows (src/modules/launcher/search.ts). */
 export function launcherHeight(rows: number): number {
   return 58 + (rows > 0 ? 8 + rows * 42 : 0);
 }
@@ -111,8 +111,8 @@ export function formatNumber(n: number, lang: Lang): string {
 }
 
 /**
- * A small calculator: + − × ÷ ^ %, parentheses, decimal comma or point.
- * Null unless the text is a calculation with at least one operator.
+ * a small calculator: + − × ÷ ^ %, parentheses, decimal comma or point.
+ * null unless the text is a calculation with at least one operator.
  */
 export function calculate(text: string): number | null {
   const src = text.replace(/\s+/g, "").replace(/,/g, ".").replace(/[x×]/g, "*").replace(/÷/g, "/");

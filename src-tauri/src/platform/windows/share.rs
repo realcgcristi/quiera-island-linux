@@ -1,5 +1,5 @@
-//! Windows' Share panel, for Shelf files: it offers what the PC can send to
-//! (Phone Link, Quick Share for Android when installed, Nearby sharing, mail…).
+//! windows' share panel, for shelf files: it offers what the pc can send to
+//! (phone link, quick share for android when installed, nearby sharing, mail…).
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -12,27 +12,27 @@ use windows::Win32::UI::Shell::IDataTransferManagerInterop;
 use windows::core::{HSTRING, Interface};
 use windows_collections::IIterable;
 
-/// What the panel gets when it asks: a title and the files, opened beforehand.
+/// what the panel gets when it asks: a title and the files, opened beforehand.
 struct Shared {
     title: HSTRING,
-    // Collections of interfaces hold options (a slot may be null).
+    // collections of interfaces hold options (a slot may be null).
     items: Vec<Option<IStorageItem>>,
 }
 
 thread_local! {
-    // All on the island window's thread: the command runs there, and the
-    // panel asks for the data there. Storage files do not move between
+    // all on the island window's thread: the command runs there, and the
+    // panel asks for the data there. storage files do not move between
     // threads, so the handler reads them from here instead of capturing them.
     static SHARED: RefCell<Option<Shared>> = const { RefCell::new(None) };
-    /// The manager whose `DataRequested` is handled: registered once.
+    /// the manager whose `DataRequested` is handled: registered once.
     static MANAGER: RefCell<Option<DataTransferManager>> = const { RefCell::new(None) };
 }
 
-/// Opens the panel for `paths`. Runs on the island window's thread (a
+/// opens the panel for `paths`. runs on the island window's thread (a
 /// synchronous command), as the panel requires.
 pub fn share_files(window: &WebviewWindow, paths: &[PathBuf]) -> Result<(), String> {
     let hwnd = window.hwnd().map_err(|e| e.to_string())?;
-    // Opened now, not when the panel asks: it gives its handler little time.
+    // opened now, not when the panel asks: it gives its handler little time.
     let mut items = Vec::with_capacity(paths.len());
     for path in paths {
         let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str()))

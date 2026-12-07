@@ -1,5 +1,5 @@
 /**
- * Turns raw pointer input and timers into machine events, so the machine
+ * turns raw pointer input and timers into machine events, so the machine
  * itself stays free of time:
  *
  * - hover intent: the pointer must rest on the island before it counts, so a
@@ -13,11 +13,11 @@ import type { IslandEvent } from "./island-machine";
 
 export interface Timing {
   hoverIntentMs: number;
-  /** After hovering starts, the panel opens this much later; null: click only. */
+  /** after hovering starts, the panel opens this much later; null: click only. */
   hoverOpenMs: number | null;
   hoverGraceMs: number;
   peekHoldMs: number;
-  /** After files are dropped, the panel shows them this long before closing. */
+  /** after files are dropped, the panel shows them this long before closing. */
   dropHoldMs: number;
 }
 
@@ -34,18 +34,18 @@ export const TIMING: Timing = {
 export interface IslandController {
   pointerEnter(): void;
   pointerLeave(): void;
-  /** The pointer rested on the island (seen by the backend while clicks go through): no intent delay. */
+  /** the pointer rested on the island (seen by the backend while clicks go through): no intent delay. */
   pointerRest(): void;
   press(): void;
-  /** Shows a peek for `holdMs` (the usual duration by default). */
+  /** shows a peek for `holdMs` (the usual duration by default). */
   showPeek(id: string, holdMs?: number): void;
-  /** Off: hovering only grows the island; a click opens it. */
+  /** off: hovering only grows the island; a click opens it. */
   setOpenOnHover(on: boolean): void;
-  /** Files dragged from another app entered, left, or were dropped. */
+  /** files dragged from another app entered, left, or were dropped. */
   dragEnter(): void;
   dragLeave(): void;
   dragDrop(): void;
-  /** Forget the pointer, e.g. once the island is hidden and cannot see it leave. */
+  /** forget the pointer, e.g. once the island is hidden and cannot see it leave. */
   resetPointer(): void;
   dispose(): void;
 }
@@ -72,7 +72,7 @@ export function createIslandController(
   const scheduleOpen = () => {
     if (openDelay === null || open !== null) return;
     if (openDelay === 0) {
-      // Same tick as hover.start: React renders both at once.
+      // same tick as hover.start: react renders both at once.
       dispatch({ type: "press" });
       return;
     }
@@ -93,10 +93,10 @@ export function createIslandController(
   return {
     pointerEnter() {
       grace = clear(grace);
-      // The pointer takes over from the post-drop timer.
+      // the pointer takes over from the post-drop timer.
       dropHold = clear(dropHold);
       if (hovered) {
-        // Back within the grace period: carry on towards opening.
+        // back within the grace period: carry on towards opening.
         scheduleOpen();
         return;
       }
@@ -126,7 +126,7 @@ export function createIslandController(
     },
 
     press() {
-      // A click is the clearest intent there is: no need to wait for it.
+      // a click is the clearest intent there is: no need to wait for it.
       grace = clear(grace);
       startHover();
       open = clear(open);
@@ -145,7 +145,7 @@ export function createIslandController(
 
     dragDrop() {
       dispatch({ type: "drag.drop" });
-      // A drag produces no pointer events: unless the pointer shows up on
+      // a drag produces no pointer events: unless the pointer shows up on
       // the island, close once the new items have been seen.
       dropHold = clear(dropHold);
       dropHold = setTimeout(() => {

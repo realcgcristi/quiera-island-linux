@@ -18,20 +18,20 @@ import "./agents.css";
 
 const ignore = () => {};
 
-/** The closed island while an agent works, or waits. */
+/** the closed island while an agent works, or waits. */
 export const AGENTS_ACTIVITY_SIZE: Size = [320, 34, 17];
-/** The peek when one finishes, or starts to wait. */
+/** the peek when one finishes, or starts to wait. */
 export const AGENTS_PEEK_SIZE: Size = [380, 52, 24];
-/** A permission asked: what, and the answers. */
+/** a permission asked: what, and the answers. */
 export const AGENTS_REQUEST_SIZE: Size = [460, 122, 28];
-/** Claude Code found running: listen to it? */
+/** claude code found running: listen to it? */
 export const AGENTS_OFFER_SIZE: Size = [430, 56, 26];
-/** How long "Allow" is held for a risky command. */
+/** how long "allow" is held for a risky command. */
 const HOLD_MS = 900;
 
 type T = ReturnType<typeof useT>["agents"];
 
-/** A four-pointed spark: an AI at work. */
+/** a four-pointed spark: an ai at work. */
 export function AgentsIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
@@ -50,7 +50,7 @@ const TerminalIcon = () => glyph(<path d="m5 7 5 5-5 5M12 17h7" />);
 const OpenIcon = () => glyph(<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" />, 13);
 const KeyboardIcon = () => glyph(<path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8" />);
 
-/** Each kind of step's icon: a file, a page, a search, a command. */
+/** each kind of step's icon: a file, a page, a search, a command. */
 const STEP_ICONS: Record<ReturnType<typeof stepKind>, ReactNode> = {
   file: glyph(
     <>
@@ -74,26 +74,26 @@ const STEP_ICONS: Record<ReturnType<typeof stepKind>, ReactNode> = {
   other: glyph(<path d="M12 4c.5 3.8 2.6 5.9 6.5 6.5-3.9.6-6 2.7-6.5 6.5-.5-3.8-2.6-5.9-6.5-6.5 3.9-.6 6-2.7 6.5-6.5Z" />),
 };
 
-/** The state's colour, as a class. */
+/** the state's colour, as a class. */
 const tone = (s: AgentSession) => `agent--${needsYou(s) ? "waiting" : s.state}`;
 
-/** Brings the session's window back, if it can. */
+/** brings the session's window back, if it can. */
 const focus = (s: AgentSession) => {
   if (s.canFocus) focusAgent(s.id).catch(ignore);
 };
 
-/** A click inside the island that must not also open it. */
+/** a click inside the island that must not also open it. */
 const press = (run: () => void) => (e: React.MouseEvent) => {
   e.stopPropagation();
   run();
 };
 
-/** How much of a usage limit is used: a ring that fills, calm, then orange, then red. */
+const remaining = (used: number) => Math.round(Math.max(0, Math.min(100, 100 - used)));
 export function UsageRing({ used, size = 18 }: { used: number; size?: number }) {
   const stroke = size >= 18 ? 2.6 : 2.2;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
-  const filled = Math.min(100, Math.max(0, used)) / 100;
+  const filled = remaining(used) / 100;
   return (
     <svg className={`usage-ring usage-ring--${usageTone(used)}`} width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
       <circle className="usage-ring-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" />
@@ -112,10 +112,10 @@ export function UsageRing({ used, size = 18 }: { used: number; size?: number }) 
   );
 }
 
-/** Every limit of an AI, one line each, for its tooltip. */
+/** every limit of an ai, one line each, for its tooltip. */
 function usageDetails(u: AgentUsage, t: T, now: number): string {
   const lines = u.windows.map((w) => {
-    const parts = [t.usage(Math.round(w.used), t.window(w.minutes))];
+    const parts = [t.usage(remaining(w.used), t.window(w.minutes))];
     if (w.resetsAt) parts.push(t.resetsIn(span((w.resetsAt * 1000 - now) / 60_000, t.dayUnit)));
     if (w.fullIn) parts.push(t.fullIn(span(w.fullIn, t.dayUnit)));
     return parts.join(" · ");
@@ -125,7 +125,7 @@ function usageDetails(u: AgentUsage, t: T, now: number): string {
   return lines.join("\n");
 }
 
-/** The closed island: what the lead session does, since when; a ring only when its AI's limit nears. */
+/** the closed island: what the lead session does, since when; a ring only when its ai's limit nears. */
 export function AgentsActivity({ session, more, usage }: { session: AgentSession; more: number; usage?: AgentUsage }) {
   const t = useT().agents;
   const now = useAgentsNow();
@@ -137,7 +137,7 @@ export function AgentsActivity({ session, more, usage }: { session: AgentSession
       </span>
       <span className="agent-activity-text">{describe(session, t)}</span>
       {limit && limit.used >= RING_IN_PILL_FROM && (
-        <span className="agent-activity-usage" title={t.usage(Math.round(limit.used), t.window(limit.minutes))}>
+        <span className="agent-activity-usage" title={t.usage(remaining(limit.used), t.window(limit.minutes))}>
           <UsageRing used={limit.used} size={14} />
         </span>
       )}
@@ -146,7 +146,7 @@ export function AgentsActivity({ session, more, usage }: { session: AgentSession
   );
 }
 
-/** The top of the agents tab: each AI's fullest limit, a ring and a percentage; the rest in its tooltip. */
+/** the top of the agents tab: each ai's fullest limit, a ring and a percentage; the rest in its tooltip. */
 export function UsageRow({ usage }: { usage: readonly AgentUsage[] }) {
   const t = useT().agents;
   const now = useAgentsNow();
@@ -155,14 +155,15 @@ export function UsageRow({ usage }: { usage: readonly AgentUsage[] }) {
       {usage.map((u) => {
         const w = fullest(u);
         if (!w) return null;
-        const soon = u.windows.map((x) => x.fullIn).filter((x): x is number => x != null);
         return (
           <span key={u.agent} className="usage-agent" title={usageDetails(u, t, now)}>
             <span className="usage-name">{t.name(u.agent)}</span>
             <UsageRing used={w.used} size={16} />
-            <span className="usage-percent">{Math.round(w.used)} %</span>
+            <span className="usage-percent">{t.left(remaining(w.used))}</span>
             <span className="usage-length">{t.window(w.minutes)}</span>
-            {soon.length > 0 && <span className="usage-soon">{t.fullIn(span(Math.min(...soon), t.dayUnit))}</span>}
+            {w.resetsAt != null && w.resetsAt * 1000 > now && (
+              <span className="usage-length">{t.resetsIn(span((w.resetsAt * 1000 - now) / 60_000, t.dayUnit))}</span>
+            )}
           </span>
         );
       })}
@@ -170,7 +171,7 @@ export function UsageRow({ usage }: { usage: readonly AgentUsage[] }) {
   );
 }
 
-/** "Allow" held down for a moment: a risky command is never allowed by a slip. */
+/** "allow" held down for a moment: a risky command is never allowed by a slip. */
 function HoldButton({ label, onDone }: { label: string; onDone(): void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -201,7 +202,7 @@ function HoldButton({ label, onDone }: { label: string; onDone(): void }) {
   );
 }
 
-/** The answers to a permission: deny, the terminal, always (when offered), allow. */
+/** the answers to a permission: deny, the terminal, always (when offered), allow. */
 function Answers({ session }: { session: AgentSession }) {
   const t = useT().agents;
   const request = session.request;
@@ -231,7 +232,7 @@ function Answers({ session }: { session: AgentSession }) {
   );
 }
 
-/** Who asks: the spark, the agent and its project, and what it wants. */
+/** who asks: the spark, the agent and its project, and what it wants. */
 function RequestHead({ session, aside, danger = false }: { session: AgentSession; aside: string; danger?: boolean }) {
   const t = useT().agents;
   return (
@@ -247,7 +248,7 @@ function RequestHead({ session, aside, danger = false }: { session: AgentSession
   );
 }
 
-/** A permission asked while its user was away: what (the command, the change, the plan), and the answers. */
+/** a permission asked while its user was away: what (the command, the change, the plan), and the answers. */
 export function AgentsRequest({ session }: { session: AgentSession }) {
   const t = useT().agents;
   const request = session.request;
@@ -285,8 +286,8 @@ export function AgentsRequest({ session }: { session: AgentSession }) {
 }
 
 /**
- * A question Claude asks: one at a time, its options to pick (several where
- * it allows), or a typed answer; then the answers go back to Claude as if
+ * a question claude asks: one at a time, its options to pick (several where
+ * it allows), or a typed answer; then the answers go back to claude as if
  * given in the terminal.
  */
 export function AgentsQuestion({ session }: { session: AgentSession }) {
@@ -298,7 +299,7 @@ export function AgentsQuestion({ session }: { session: AgentSession }) {
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  // The island takes the keyboard while an answer is typed, and gives it back after.
+  // the island takes the keyboard while an answer is typed, and gives it back after.
   useEffect(() => {
     if (!typing) return;
     agentKeyboard(true).catch(ignore);
@@ -410,7 +411,7 @@ export function AgentsQuestion({ session }: { session: AgentSession }) {
   );
 }
 
-/** A session that has just finished, or has just started to wait: a click brings its window back. */
+/** a session that has just finished, or has just started to wait: a click brings its window back. */
 export function AgentsPeek({ session }: { session: AgentSession }) {
   const t = useT().agents;
   return (
@@ -433,7 +434,7 @@ export function AgentsPeek({ session }: { session: AgentSession }) {
   );
 }
 
-/** Claude Code found running: an offer to follow it, answered once. */
+/** claude code found running: an offer to follow it, answered once. */
 export function AgentsOffer({ state, onConnect, onLater }: { state: "ask" | "done" | "failed"; onConnect(): void; onLater(): void }) {
   const t = useT().agents;
   return (
@@ -459,7 +460,7 @@ export function AgentsOffer({ state, onConnect, onLater }: { state: "ask" | "don
   );
 }
 
-/** One step of a session: the whole line opens what it worked on, when it can. */
+/** one step of a session: the whole line opens what it worked on, when it can. */
 function Step({ session, step, index }: { session: AgentSession; step: AgentAction; index: number }) {
   const t = useT().agents;
   const kind = stepKind(step);
@@ -484,7 +485,7 @@ function Step({ session, step, index }: { session: AgentSession; step: AgentActi
 }
 
 /**
- * The agents tab: each AI's limits; a row per session, in the order they
+ * the agents tab: each ai's limits; a row per session, in the order they
  * started; under the one in focus (hovered, else the newest), how full its
  * context is and its latest steps.
  */
@@ -499,10 +500,10 @@ export function AgentsPanel({
   rows: readonly AgentSession[];
   focusId: string | null;
   steps: number;
-  /** Each AI's limits, shown above the sessions. */
+  /** each ai's limits, shown above the sessions. */
   usage: readonly AgentUsage[];
   onFocus(id: string): void;
-  /** A permission or a question waits: show its card (the island closes on it). */
+  /** a permission or a question waits: show its card (the island closes on it). */
   onShow(): void;
 }) {
   const t = useT().agents;
@@ -555,7 +556,7 @@ export function AgentsPanel({
   );
 }
 
-/** "Lancer git push --force", on one line; a question, as asked. */
+/** "lancer git push --force", on one line; a question, as asked. */
 function requestSummary(s: AgentSession, t: T): string {
   const request = s.request!;
   if (request.questions) return request.questions[0].question;

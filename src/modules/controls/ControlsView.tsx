@@ -9,7 +9,7 @@ import { useT } from "../../i18n";
 import "./controls.css";
 
 const ignore = () => {};
-/** Volume changes sent while dragging, at most this often. */
+/** volume changes sent while dragging, at most this often. */
 const SEND_MS = 50;
 const spring = { type: "spring", stiffness: 520, damping: 38 } as const;
 
@@ -36,7 +36,7 @@ function Toggle({ kind, on }: { kind: RadioKind; on: boolean }) {
           .catch(ignore)
           .finally(() => {
             refreshControls();
-            // The radio takes a moment to report its new state.
+            // the radio takes a moment to report its new state.
             setTimeout(() => setPending(null), 1500);
           });
       }}
@@ -51,8 +51,8 @@ function Toggle({ kind, on }: { kind: RadioKind; on: boolean }) {
 }
 
 /**
- * A volume as a pill to drag anywhere on, filled to its level, with its
- * label inside. Sends while dragging (without flooding) and on release.
+ * a volume as a pill to drag anywhere on, filled to its level, with its
+ * label inside. sends while dragging (without flooding) and on release.
  */
 function PillSlider({
   level,
@@ -223,7 +223,7 @@ function AppList({ apps }: { apps: Controls["apps"] }) {
   );
 }
 
-/** The Controls tab: radios, audio output, master and app volumes. */
+/** the controls tab: radios, audio output, master and app volumes. */
 export function ControlsView() {
   const t = useT().controls;
   const controls = useControls();

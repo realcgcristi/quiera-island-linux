@@ -1,4 +1,4 @@
-/** The coming events, shared by the island's views, and a clock for their countdowns. */
+/** the coming events, shared by the island's views, and a clock for their countdowns. */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getCalendarEvents, onCalendarEvents, type CalendarEvent } from "../../ipc/calendar";
 import { nextMeeting } from "./format";
@@ -15,7 +15,7 @@ function publish(next: CalendarEvent[]) {
 export function startCalendar(): void {
   if (started) return;
   started = true;
-  // Listen first, then ask: an update between the two is not missed.
+  // listen first, then ask: an update between the two is not missed.
   onCalendarEvents(publish)
     .then(() => getCalendarEvents())
     .then(publish)
@@ -32,7 +32,7 @@ export function useCalendarEvents(): CalendarEvent[] {
 }
 
 /**
- * The meeting to announce, checked every 15 seconds. The island renders
+ * the meeting to announce, checked every 15 seconds. the island renders
  * again only when it changes, not at every check.
  */
 export function useNextMeeting(remindMs: number): CalendarEvent | null {
@@ -52,7 +52,7 @@ export function useNextMeeting(remindMs: number): CalendarEvent | null {
   return meeting;
 }
 
-/** The time, every 15 seconds: enough for minutes counting down. */
+/** the time, every 15 seconds: enough for minutes counting down. */
 export function useCalendarNow(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

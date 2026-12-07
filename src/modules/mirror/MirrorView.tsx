@@ -3,7 +3,7 @@ import type { Size } from "../../island/geometry";
 import { useT } from "../../i18n";
 import "./mirror.css";
 
-/** The open panel: a 16:9 picture with a little room around it. */
+/** the open panel: a 16:9 picture with a little room around it. */
 export const MIRROR_SIZE: Size = [372, 222, 28];
 
 export function MirrorIcon({ size = 18 }: { size?: number }) {
@@ -17,7 +17,7 @@ export function MirrorIcon({ size = 18 }: { size?: number }) {
 type State = "starting" | "on" | "denied" | "none";
 
 /**
- * The mirror: the webcam, as a mirror, to check yourself before a call. The
+ * the mirror: the webcam, as a mirror, to check yourself before a call. the
  * camera is on only while this tab shows, and off as soon as it is left.
  */
 export function MirrorView() {

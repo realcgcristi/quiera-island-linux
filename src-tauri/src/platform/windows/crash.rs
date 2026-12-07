@@ -1,15 +1,15 @@
-//! A native crash (an access violation in a system call, say) ends the
-//! process without a word in the log. This handler writes what crashed and
+//! a native crash (an access violation in a system call, say) ends the
+//! process without a word in the log. this handler writes what crashed and
 //! where (the stack of the faulting thread) first, so the next crash can be
 //! fixed rather than guessed at.
 
 use windows::Win32::System::Diagnostics::Debug::{EXCEPTION_POINTERS, SetUnhandledExceptionFilter};
 
-/// Lets the crash go on to Windows once logged.
+/// lets the crash go on to windows once logged.
 const EXCEPTION_CONTINUE_SEARCH: i32 = 0;
 
 unsafe extern "system" fn on_crash(info: *const EXCEPTION_POINTERS) -> i32 {
-    // SAFETY: Windows passes the record of the exception being handled.
+    // SAFETY: windows passes the record of the exception being handled.
     let (code, address) = unsafe {
         info.as_ref()
             .and_then(|i| i.ExceptionRecord.as_ref())

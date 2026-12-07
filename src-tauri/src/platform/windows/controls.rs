@@ -1,9 +1,9 @@
-//! Quick controls on Windows: Wi-Fi and Bluetooth radios, the audio output,
+//! quick controls on windows: wi-fi and bluetooth radios, the audio output,
 //! the master volume and each app's volume.
 //!
-//! Switching the default output has no public API: `IPolicyConfig`, the
-//! interface the Sound settings use, has been stable since Windows 7 and is
-//! what SoundSwitch and EarTrumpet rely on too.
+//! switching the default output has no public api: `IPolicyConfig`, the
+//! interface the sound settings use, has been stable since windows 7 and is
+//! what soundswitch and eartrumpet rely on too.
 
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -34,7 +34,7 @@ use crate::controls::{RadioKind, RawApp, RawControls, RawOutput};
 use crate::peeks::volume_percent;
 
 mod policy {
-    //! The policy interface, with its COM method names as Windows declares them.
+    //! the policy interface, with its com method names as windows declares them.
     #![allow(non_snake_case)]
 
     use std::ffi::c_void;
@@ -45,7 +45,7 @@ mod policy {
 
     #[windows::core::interface("f8679f50-850a-41cf-9c72-430f290290c8")]
     pub unsafe trait IPolicyConfig: windows::core::IUnknown {
-        // Only SetDefaultEndpoint is used; the others keep the vtable in order.
+        // only setdefaultendpoint is used; the others keep the vtable in order.
         fn GetMixFormat(&self, device: PCWSTR, format: *mut *mut c_void) -> HRESULT;
         fn GetDeviceFormat(
             &self,
@@ -94,7 +94,7 @@ use policy::IPolicyConfig;
 const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
 
 fn com() {
-    // SAFETY: COM for the calling thread; a no-op when already initialised.
+    // SAFETY: com for the calling thread; a no-op when already initialised.
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
 }
 
@@ -114,7 +114,7 @@ fn device_id(device: &IMMDevice) -> Option<String> {
 }
 
 fn default_render() -> Option<IMMDevice> {
-    // SAFETY: a plain COM getter.
+    // SAFETY: a plain com getter.
     unsafe {
         enumerator()
             .ok()?
@@ -123,7 +123,7 @@ fn default_render() -> Option<IMMDevice> {
     }
 }
 
-/// Everything the controls tab shows, read now.
+/// everything the controls tab shows, read now.
 pub fn read_controls() -> RawControls {
     com();
     RawControls {
@@ -134,7 +134,6 @@ pub fn read_controls() -> RawControls {
     }
 }
 
-// ---- Radios -------------------------------------------------------------
 
 fn radio_kind(kind: WinRadioKind) -> Option<RadioKind> {
     match kind {
@@ -186,14 +185,13 @@ pub fn set_radio(kind: RadioKind, on: bool) -> Result<(), String> {
     }
 }
 
-// ---- Outputs ------------------------------------------------------------
 
 fn read_outputs() -> Vec<RawOutput> {
     let Ok(enumerator) = enumerator() else {
         return Vec::new();
     };
     let default = default_render().as_ref().and_then(device_id);
-    // SAFETY: plain COM enumeration.
+    // SAFETY: plain com enumeration.
     let Ok(list) = (unsafe { enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) }) else {
         return Vec::new();
     };
@@ -234,7 +232,6 @@ pub fn set_default_output(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-// ---- Master volume ------------------------------------------------------
 
 fn master_volume() -> Option<IAudioEndpointVolume> {
     // SAFETY: activates the volume interface of the default output.
@@ -243,7 +240,7 @@ fn master_volume() -> Option<IAudioEndpointVolume> {
 
 fn read_master() -> Option<(u8, bool)> {
     let volume = master_volume()?;
-    // SAFETY: plain COM getters.
+    // SAFETY: plain com getters.
     unsafe {
         Some((
             volume_percent(volume.GetMasterVolumeLevelScalar().ok()?),
@@ -255,7 +252,7 @@ fn read_master() -> Option<(u8, bool)> {
 pub fn set_master_volume(level: u8) -> Result<(), String> {
     com();
     let volume = master_volume().ok_or("no output")?;
-    // SAFETY: a plain COM setter.
+    // SAFETY: a plain com setter.
     unsafe {
         volume.SetMasterVolumeLevelScalar(f32::from(level.min(100)) / 100.0, std::ptr::null())
     }
@@ -265,13 +262,12 @@ pub fn set_master_volume(level: u8) -> Result<(), String> {
 pub fn set_master_mute(muted: bool) -> Result<(), String> {
     com();
     let volume = master_volume().ok_or("no output")?;
-    // SAFETY: a plain COM setter.
+    // SAFETY: a plain com setter.
     unsafe { volume.SetMute(muted, std::ptr::null()) }.map_err(|e| e.to_string())
 }
 
-// ---- Apps ---------------------------------------------------------------
 
-/// The live audio sessions of the default output, with their app's path.
+/// the live audio sessions of the default output, with their app's path.
 fn sessions() -> Vec<(PathBuf, bool, ISimpleAudioVolume)> {
     let own = std::process::id();
     let Some(manager) = default_render()
@@ -279,7 +275,7 @@ fn sessions() -> Vec<(PathBuf, bool, ISimpleAudioVolume)> {
     else {
         return Vec::new();
     };
-    // SAFETY: plain COM enumeration and getters.
+    // SAFETY: plain com enumeration and getters.
     unsafe {
         let Ok(list) = manager.GetSessionEnumerator() else {
             return Vec::new();
@@ -328,10 +324,10 @@ fn process_path(pid: u32) -> Option<PathBuf> {
     }
 }
 
-/// Names already read, by path: the version block is read once per app.
+/// names already read, by path: the version block is read once per app.
 static NAMES: LazyLock<Mutex<HashMap<PathBuf, String>>> = LazyLock::new(Mutex::default);
 
-/// The name an app gives itself ("Microsoft Edge"), else its file name.
+/// the name an app gives itself ("microsoft edge"), else its file name.
 fn app_name(path: &Path) -> String {
     let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
     names
@@ -348,9 +344,9 @@ fn app_name(path: &Path) -> String {
         .clone()
 }
 
-/// For a program without a description, the folder it is installed in
-/// when that folder sits right in Program Files or the user's Programs:
-/// "AJAZZ AK820Pro" rather than its "DeviceDriver.exe".
+/// for a program without a description, the folder it is installed in
+/// when that folder sits right in program files or the user's programs:
+/// "ajazz ak820pro" rather than its "devicedriver.exe".
 fn install_folder(path: &Path) -> Option<String> {
     let folder = path.parent()?;
     let root = folder.parent()?;
@@ -366,8 +362,8 @@ fn install_folder(path: &Path) -> Option<String> {
 
 fn file_description(path: &Path) -> Option<String> {
     let file = HSTRING::from(path.as_os_str());
-    // SAFETY: the version block is sized by Windows, and the pointers
-    // VerQueryValueW returns point into it while it lives.
+    // SAFETY: the version block is sized by windows, and the pointers
+    // verqueryvaluew returns point into it while it lives.
     unsafe {
         let size = GetFileVersionInfoSizeW(&file, None);
         if size == 0 {
@@ -398,7 +394,7 @@ fn file_description(path: &Path) -> Option<String> {
             return None;
         }
         let text = std::slice::from_raw_parts(ptr as *const u16, len as usize);
-        // The length may run past the string: it ends at the first nul.
+        // the length may run past the string: it ends at the first nul.
         let text = String::from_utf16_lossy(text);
         let text = text
             .split('\0')
@@ -414,14 +410,14 @@ fn read_apps() -> Vec<RawApp> {
     // (app, playing now)
     let mut apps: Vec<(RawApp, bool)> = Vec::new();
     for (path, active, volume) in sessions() {
-        // SAFETY: plain COM getters.
+        // SAFETY: plain com getters.
         let (level, muted) = unsafe {
             (
                 volume.GetMasterVolume().map(volume_percent).unwrap_or(100),
                 volume.GetMute().map(|m| m.as_bool()).unwrap_or(false),
             )
         };
-        // One app may play from several processes (a browser): one line.
+        // one app may play from several processes (a browser): one line.
         if let Some((_, playing)) = apps.iter_mut().find(|(a, _)| a.path == path) {
             *playing |= active;
             continue;
@@ -434,12 +430,12 @@ fn read_apps() -> Vec<RawApp> {
         };
         apps.push((app, active));
     }
-    // What plays now comes first.
+    // what plays now comes first.
     apps.sort_by_key(|(_, playing)| !playing);
     apps.into_iter().map(|(app, _)| app).collect()
 }
 
-/// Applies `f` to every session of the app at `path`.
+/// applies `f` to every session of the app at `path`.
 fn for_app(
     path: &Path,
     f: impl Fn(&ISimpleAudioVolume) -> windows::core::Result<()>,
@@ -461,14 +457,14 @@ fn for_app(
 
 pub fn set_app_volume(path: &Path, level: u8) -> Result<(), String> {
     let scalar = f32::from(level.min(100)) / 100.0;
-    // SAFETY: a plain COM setter.
+    // SAFETY: a plain com setter.
     for_app(path, |v| unsafe {
         v.SetMasterVolume(scalar, std::ptr::null())
     })
 }
 
 pub fn set_app_mute(path: &Path, muted: bool) -> Result<(), String> {
-    // SAFETY: a plain COM setter.
+    // SAFETY: a plain com setter.
     for_app(path, |v| unsafe { v.SetMute(muted, std::ptr::null()) })
 }
 

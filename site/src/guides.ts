@@ -1,11 +1,11 @@
 /**
- * The guides: pages on what Quiera touches (AI coding agents and their
- * limits here, everything else in ./guides-more.ts). Each guide exists in
- * French and in English; scripts/prerender.mjs turns them into static pages
+ * the guides: pages on what quiera touches (ai coding agents and their
+ * limits here, everything else in ./guides-more.ts). each guide exists in
+ * french and in english; scripts/prerender.mjs turns them into static pages
  * at /guides/<slug>/ and /en/guides/<slug>/.
  *
- * Text conventions: [label](url) makes a link, **text** bold, `code` code.
- * Facts that change (prices, limits) say when they were read and link to
+ * text conventions: [label](url) makes a link, **text** bold, `code` code.
+ * facts that change (prices, limits) say when they were read and link to
  * the official pages.
  */
 
@@ -18,23 +18,23 @@ export interface GuideBlock {
 }
 
 export interface GuideText {
-  /** Its address in this language, when it differs from the guide's slug. */
+  /** its address in this language, when it differs from the guide's slug. */
   slug?: string;
-  /** The page's title (also the <title>). */
+  /** the page's title (also the <title>). */
   title: string;
-  /** The meta description: one or two sentences. */
+  /** the meta description: one or two sentences. */
   description: string;
   intro: string;
   blocks: GuideBlock[];
 }
 
-/** The guides' families, in the index's order (see GUIDE_CATEGORIES). */
+/** the guides' families, in the index's order (see GUIDE_CATEGORIES). */
 export type GuideCategory = "island" | "music" | "productivity" | "files" | "calendar" | "devices" | "agents" | "usage";
 
 export interface Guide {
   slug: string;
   category: GuideCategory;
-  /** When its facts were last checked (YYYY-MM-DD). */
+  /** when its facts were last checked (yyyy-mm-dd). */
   updated: string;
   fr: GuideText;
   en: GuideText;
@@ -1018,7 +1018,7 @@ const AGENT_GUIDES: Guide[] = [
 
 export const GUIDES: Guide[] = [...MORE_GUIDES, ...AGENT_GUIDES];
 
-/** The families, in the index's order, with their icon (an inline SVG path). */
+/** the families, in the index's order, with their icon (an inline svg path). */
 export const GUIDE_CATEGORIES: { id: GuideCategory; icon: string; fr: { name: string; text: string }; en: { name: string; text: string } }[] = [
   {
     id: "island",
@@ -1070,10 +1070,10 @@ export const GUIDE_CATEGORIES: { id: GuideCategory; icon: string; fr: { name: st
   },
 ];
 
-/** Shown first on the index: the most searched. */
+/** shown first on the index: the most searched. */
 export const FEATURED_GUIDES = ["best-dynamic-island-windows", "spotify-lyrics-pc", "send-file-pc-to-iphone", "claude-code-notifications"];
 
-/** The guides' index page. */
+/** the guides' index page. */
 export const GUIDES_INDEX = {
   fr: {
     title: "Guides Windows : Dynamic Island, musique, fichiers, agents IA",

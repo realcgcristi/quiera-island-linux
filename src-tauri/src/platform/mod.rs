@@ -1,14 +1,16 @@
-//! Everything that depends on the operating system lives under this module,
-//! one submodule per platform. Code outside `platform` must stay portable:
-//! CI compiles the crate on Windows, macOS and Linux to keep it that way.
+//! everything that depends on the operating system lives under this module,
+//! one submodule per platform. code outside `platform` must stay portable:
+//! ci compiles the crate on windows, macos and linux to keep it that way.
 //!
-//! Each platform reports its `Capabilities`; a flag turns true only once the
+//! each platform reports its `Capabilities`; a flag turns true only once the
 //! feature is actually implemented and tested on that platform.
 
 use serde::Serialize;
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::{local_lyrics, output as linux_command};
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "windows")]
@@ -16,6 +18,7 @@ mod windows;
 
 #[cfg(target_os = "linux")]
 pub use linux::{
+    LinuxStatus, linux_status,
     agent_window, allow_island_camera, capabilities, dismiss_notification, file_thumbnail,
     fixed_drives, focus_island, focus_window, install_crash_logger, island_has_focus,
     lan_addresses, launch_app, list_apps, lower_thread_priority, notifications_quiet,
@@ -23,10 +26,10 @@ pub use linux::{
     raise_island, read_controls, restore_focus, send_agent_message, serve_agent_pipe, set_app_mute,
     set_app_volume, set_autostart, set_default_output, set_island_click_through, set_island_hotkey,
     set_island_region, set_launcher_hotkey, set_master_mute, set_master_volume, set_radio,
-    set_webview_memory_low, share_files, short_path, show_island_window, start_bluetooth_watch,
+    set_webview_memory_low, share_files, show_island_window, start_bluetooth_watch,
     start_clipboard_watch, start_in_terminal, start_launcher_hotkey, start_media,
     start_notification_watch, start_peek_watch, start_system_watch, system_prefers_french,
-    wait_for_process_exit, watch_file_drops, watch_webview, window_in_front, window_title,
+    tune_webview, wait_for_process_exit, watch_file_drops, watch_webview, window_in_front, window_title,
     write_clipboard,
 };
 #[cfg(target_os = "macos")]
@@ -60,35 +63,35 @@ pub use windows::{
     write_clipboard,
 };
 
-/// What the system tells the island about.
+/// what the system tells the island about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SystemEvent {
-    /// Monitors, resolution or work area changed: re-place the island.
+    /// monitors, resolution or work area changed: re-place the island.
     DisplayChanged,
-    /// Back from sleep or the lock screen.
+    /// back from sleep or the lock screen.
     Resumed,
-    /// Explorer restarted (the notification-area icon re-adds itself).
+    /// explorer restarted (the notification-area icon re-adds itself).
     TaskbarCreated,
-    /// A fullscreen app took over the island's monitor, or left it.
+    /// a fullscreen app took over the island's monitor, or left it.
     Fullscreen(bool),
 }
 
-/// A playback command for the current media session.
+/// a playback command for the current media session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaCommand {
     PlayPause,
     Next,
     Previous,
-    /// Position in ms from the start of the track.
+    /// position in ms from the start of the track.
     Seek(u64),
     SetShuffle(bool),
     SetRepeat(RepeatMode),
-    /// Show and control this source (a `MediaSource` id), not the one
+    /// show and control this source (a `MediaSource` id), not the one
     /// chosen automatically, as long as it exists.
     Select(u32),
 }
 
-/// Repeat setting of the media session (`"none"`, `"track"`, `"list"` in JSON).
+/// repeat setting of the media session (`"none"`, `"track"`, `"list"` in json).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RepeatMode {
@@ -97,7 +100,7 @@ pub enum RepeatMode {
     List,
 }
 
-/// Sends commands to the platform's media session.
+/// sends commands to the platform's media session.
 pub struct MediaControl(Box<dyn Fn(MediaCommand) + Send + Sync>);
 
 impl MediaControl {
@@ -110,17 +113,17 @@ impl MediaControl {
     }
 }
 
-/// How the web view failed.
+/// how the web view failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WebviewFailure {
-    /// The page's process died or hung: reloading is enough.
+    /// the page's process died or hung: reloading is enough.
     RendererGone,
-    /// The whole web view is gone: the window must be rebuilt.
+    /// the whole web view is gone: the window must be rebuilt.
     BrowserGone,
 }
 
-/// Mirrors `Capabilities` in `src/ipc/capabilities.ts`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+/// mirrors `Capabilities` in `src/ipc/capabilities.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Capabilities {
     pub platform: &'static str,
@@ -128,6 +131,11 @@ pub struct Capabilities {
     pub media: bool,
     pub volume: bool,
     pub power: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pass_through: Option<bool>,
+    #[cfg(target_os = "linux")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linux: Option<LinuxStatus>,
 }
 
 impl Capabilities {
@@ -138,6 +146,9 @@ impl Capabilities {
             media: false,
             volume: false,
             power: false,
+            pass_through: None,
+            #[cfg(target_os = "linux")]
+            linux: None,
         }
     }
 }

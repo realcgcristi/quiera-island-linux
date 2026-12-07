@@ -78,7 +78,7 @@ interface Scene {
   label: string;
   title: string;
   desc: string;
-  /** How long the scene plays before the next, while nobody touches the demo. */
+  /** how long the scene plays before the next, while nobody touches the demo. */
   ms: number;
 }
 
@@ -197,7 +197,7 @@ interface DemoTimer {
   total: number;
   pomodoro: boolean;
   phase: TimerPhase;
-  /** While running: when it ends. Paused: what is left. */
+  /** while running: when it ends. paused: what is left. */
   endsAt: number;
   left: number;
 }
@@ -207,7 +207,7 @@ const HOVER_OPEN_MS = 140;
 const LEAVE_CLOSE_MS = 380;
 const DEMO_FILE_TYPE = "application/x-quiera-demo-file";
 
-/** A small picture for the demo's holiday photo. */
+/** a small picture for the demo's holiday photo. */
 const BEACH =
   "data:image/svg+xml," +
   encodeURIComponent(
@@ -240,13 +240,12 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
   const [scale, setScale] = useState(1);
   const [interacted, setInteracted] = useState(false);
 
-  // ---- Hover: grow at once, open a moment later, close a moment after leaving.
+  // ---- hover: grow at once, open a moment later, close a moment after leaving.
   const [near, setNear] = useState(false);
   const [open, setOpen] = useState(false);
   const hoverTimer = useRef<number | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("home");
 
-  // ---- Peeks
   const [peek, setPeek] = useState<Peek | null>(null);
   const peekTimer = useRef<number | undefined>(undefined);
   const peekKey = useRef(0);
@@ -256,7 +255,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     peekTimer.current = window.setTimeout(() => setPeek(null), ms);
   }, []);
 
-  // ---- Media: several sources, the dots switch between them.
+  // ---- media: several sources, the dots switch between them.
   const [mediaOn, setMediaOn] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -297,14 +296,13 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     setPlaying(true);
   };
 
-  // ---- Launcher
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const typedByUser = useRef(false);
   const rows: LaunchRow[] = launcherOpen ? search(query, lang) : [];
 
-  // ---- Timer: in the pill, and its tab.
+  // ---- timer: in the pill, and its tab.
   const [timer, setTimer] = useState<DemoTimer | null>(null);
   const [wheels, setWheels] = useState({ h: 0, m: 5, s: 0 });
   const tick = useNow(250, visible && timer?.phase === "running");
@@ -325,7 +323,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     else setTimer({ ...timer, phase: "paused", left: timerLeft });
   };
 
-  // ---- Calendar: a meeting coming, in the pill and its tab.
+  // ---- calendar: a meeting coming, in the pill and its tab.
   const [meeting, setMeeting] = useState<DemoEvent | null>(null);
   const [meetingSince, setMeetingSince] = useState(0);
   const minuteTick = useNow(1000, visible && meeting !== null);
@@ -339,7 +337,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
   const join = (event: DemoEvent) =>
     showPeek({ system: { kind: "opened", title: event.service ?? "", letter: (event.service ?? "?")[0], color: event.service === "Teams" ? "#5b5fc7" : "#1fa463" } }, 1800);
 
-  // ---- AI agents: Claude at work in two projects; one asks before pushing.
+  // ---- ai agents: claude at work in two projects; one asks before pushing.
   const AGENT_COMMAND = "git push origin main";
   const [agents, setAgents] = useState<DemoAgent[] | null>(null);
   const [asking, setAsking] = useState(false);
@@ -371,7 +369,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
   };
   const agentLead = agents?.find((a) => a.state === "waiting") ?? agents?.find((a) => a.state === "working") ?? null;
 
-  // ---- Fullscreen game: the island hidden, shown by the shortcut.
+  // ---- fullscreen game: the island hidden, shown by the shortcut.
   const [game, setGame] = useState(false);
   const [shownInGame, setShownInGame] = useState(false);
   const [keyFlash, setKeyFlash] = useState(0);
@@ -380,7 +378,6 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     setKeyFlash((k) => k + 1);
   };
 
-  // ---- Notifications, controls, Shelf, clipboard
   const [notifications, setNotifications] = useState<DemoNotification[]>(() => initialNotifications(lang));
   const notifCount = useRef(0);
   const [controls, setControls] = useState<ControlsState>({
@@ -393,13 +390,13 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     apps: APP_VOLUMES,
   });
   const [shelf, setShelf] = useState<ShelfItem[]>([]);
-  // The Shelf's "send to phone" panel is open.
+  // the shelf's "send to phone" panel is open.
   const [phone, setPhone] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [clips, setClips] = useState<ClipItem[]>(() => initialClips(lang));
   const [copied, setCopied] = useState<number | null>(null);
 
-  // ---- Scene scripts: what plays while nobody touches the demo.
+  // ---- scene scripts: what plays while nobody touches the demo.
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
@@ -497,7 +494,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     showPeek({ notification: item }, 4000);
   };
 
-  // ---- Scenes advance by themselves until the visitor takes over.
+  // ---- scenes advance by themselves until the visitor takes over.
   useEffect(() => {
     if (interacted || !visible) return;
     const index = SCENES.findIndex((s) => s.id === scene);
@@ -505,7 +502,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     return () => clearTimeout(timer);
   }, [scene, interacted, visible, onScene, SCENES]);
 
-  // ---- Only run while on screen; scale the island to the laptop's screen.
+  // ---- only run while on screen; scale the island to the laptop's screen.
   useEffect(() => {
     const root = rootRef.current!;
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 });
@@ -518,7 +515,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     };
   }, []);
 
-  // ---- Text copied anywhere on the page lands in the island's clipboard.
+  // ---- text copied anywhere on the page lands in the island's clipboard.
   const addClip = useCallback(
     (text: string) => {
       const clean = text.trim().slice(0, 400);
@@ -534,7 +531,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     return () => document.removeEventListener("copy", onCopy);
   }, [addClip]);
 
-  // A file dropped beside the island must not make the browser leave the page.
+  // a file dropped beside the island must not make the browser leave the page.
   useEffect(() => {
     const stop = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
@@ -547,7 +544,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     };
   }, []);
 
-  // ---- Surface, size and view, as the app decides them. Of the live
+  // ---- surface, size and view, as the app decides them. of the live
   // activities, a permission asked comes first, then the timer, a meeting,
   // an agent at work, the music.
   const pinned = PIN_TAB[scene] !== undefined;
@@ -597,7 +594,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
               : SIZES.activity;
   else size = SIZES.idle;
 
-  // The visitor takes over: the scene's script stops, so it never undoes what they just did.
+  // the visitor takes over: the scene's script stops, so it never undoes what they just did.
   const touch = () => {
     setInteracted(true);
     timers.current.forEach(clearTimeout);
@@ -608,11 +605,11 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     touch();
     setNear(true);
     clearTimeout(hoverTimer.current);
-    // Over a permission's buttons, hovering must not open the island under the pointer.
+    // over a permission's buttons, hovering must not open the island under the pointer.
     if (!asking) hoverTimer.current = window.setTimeout(() => setOpen(true), HOVER_OPEN_MS);
   };
   const leave = (e: React.PointerEvent) => {
-    // A finger lifted is not the pointer leaving: a tap keeps the island open.
+    // a finger lifted is not the pointer leaving: a tap keeps the island open.
     if (e.pointerType === "touch") return;
     setNear(false);
     clearTimeout(hoverTimer.current);
@@ -676,7 +673,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
     e.preventDefault();
   };
 
-  // ---- Shelf drops: files from the visitor's computer, or the demo desktop's.
+  // ---- shelf drops: files from the visitor's computer, or the demo desktop's.
   const accepts = (e: React.DragEvent) => e.dataTransfer.types.includes("Files") || e.dataTransfer.types.includes(DEMO_FILE_TYPE);
   const dragEnter = (e: React.DragEvent) => {
     if (!accepts(e)) return;
@@ -718,7 +715,7 @@ export function Demo({ scene, onScene }: { scene: SceneId; onScene(id: SceneId):
       }),
     );
 
-  // ---- What the island shows.
+  // ---- what the island shows.
   let view: React.ReactNode;
   let viewKey: string;
   if (surface === "launcher") {

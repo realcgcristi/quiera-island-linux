@@ -1,32 +1,38 @@
-name: Bug / Problème
-description: Something does not work as it should. / Quelque chose ne marche pas comme prévu.
+name: linux bug
+description: report something that broke on linux
 labels: [bug]
 body:
   - type: textarea
-    id: what
+    id: steps
     attributes:
-      label: What happened? / Que s'est-il passé ?
-      description: What you did, what you expected, what you saw instead. / Ce que tu as fait, ce que tu attendais, ce qui s'est passé.
+      label: what happened?
+      description: what did you do, what did you expect, and what happened instead?
     validations:
       required: true
+  - type: input
+    id: distro
+    attributes:
+      label: distro and version
+      placeholder: cachyos, arch, ubuntu 24.04, etc.
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: desktop or compositor
+      placeholder: kde plasma, gnome, hyprland, etc.
+  - type: dropdown
+    id: session
+    attributes:
+      label: session type
+      options: [wayland, x11, not sure]
   - type: input
     id: version
     attributes:
-      label: Quiera version / Version de Quiera
-      description: Settings › About. / Réglages › À propos.
-      placeholder: "0.1.5"
-    validations:
-      required: true
-  - type: input
-    id: windows
-    attributes:
-      label: Windows version / Version de Windows
-      placeholder: "Windows 11 24H2"
+      label: quiera version
+      description: check the about page in settings, or give the commit if you built it yourself.
   - type: textarea
-    id: log
+    id: extras
     attributes:
-      label: Log (optional) / Journal (facultatif)
-      description: >-
-        The end of %LOCALAPPDATA%\app.quiera\logs\Quiera.log. It holds technical events only, never song titles or the
-        content of notifications or of what you copy. / La fin de ce fichier : des événements techniques seulement.
-      render: text
+      label: screenshots or logs
+      description: if it helps, add a screenshot or the relevant lines from ~/.local/share/app.quiera/logs/Quiera.log. take out anything private first.

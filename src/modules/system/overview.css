@@ -1,0 +1,125 @@
+.overview {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 18px 16px;
+  color: #f7f7fa;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.overview-mark {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.overview-os {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.overview-name {
+  overflow: hidden;
+  font-size: 19px;
+  font-weight: 720;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-uptime {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 3px;
+  text-align: right;
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 63px;
+  max-height: 207px;
+  gap: 7px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.overview-metric {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 9px 10px;
+  border: 1px solid #ffffff0f;
+  border-radius: 11px;
+  background: #ffffff0d;
+}
+
+.overview-metric-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.overview-label,
+.overview-detail {
+  font-size: 11px;
+  color: #ffffff9e;
+}
+
+.overview-detail {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overview-value {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 680;
+}
+
+.overview-track {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  left: 10px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #ffffff19;
+}
+
+.overview-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #7dd8ec;
+  transform-origin: left center;
+  transition: transform 280ms ease-out;
+}
+
+.overview-empty {
+  padding: 38px 20px;
+  color: #ffffff94;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-track span { transition: none; }
+}

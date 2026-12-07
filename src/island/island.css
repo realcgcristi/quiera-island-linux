@@ -25,7 +25,7 @@
   fill: #000;
 }
 
-/* Follows the body's animated shape; content beyond it is cut off. */
+/* follows the body's animated shape; content beyond it is cut off. */
 .island-clip {
   position: absolute;
   top: 0;
@@ -33,7 +33,7 @@
   contain: layout paint;
 }
 
-/* Laid out at its final size from the start, so it never reflows mid-morph. */
+/* laid out at its final size from the start, so it never reflows mid-morph. */
 .island-view {
   position: absolute;
   top: 0;

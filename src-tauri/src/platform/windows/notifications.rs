@@ -1,9 +1,9 @@
-//! Notifications on Windows, read with `UserNotificationListener`: the app,
+//! notifications on windows, read with `UserNotificationListener`: the app,
 //! its icon, and the texts of each toast in the notification centre.
 //!
-//! Windows only gives listeners the visuals: a toast's buttons and reply
-//! box stay with the app that sent it. The listener's change event is not
-//! always available outside the Store; the centre is then checked every
+//! windows only gives listeners the visuals: a toast's buttons and reply
+//! box stay with the app that sent it. the listener's change event is not
+//! always available outside the store; the centre is then checked every
 //! second (one cheap call).
 
 use std::collections::{HashMap, HashSet};
@@ -43,7 +43,7 @@ pub fn start_notification_watch(handler: impl Fn(NotificationEvent) + Send + 'st
 }
 
 fn run(handler: impl Fn(NotificationEvent)) -> windows::core::Result<()> {
-    // SAFETY: COM for this worker thread only; the blocking joins need MTA.
+    // SAFETY: com for this worker thread only; the blocking joins need mta.
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.ok()?;
     let listener = UserNotificationListener::Current()?;
     let mut status = listener.GetAccessStatus()?;
@@ -72,7 +72,7 @@ fn run(handler: impl Fn(NotificationEvent)) -> windows::core::Result<()> {
         if evented { "events" } else { "polling" }
     );
 
-    // What is already in the centre is not news.
+    // what is already in the centre is not news.
     let mut known: HashSet<u32> = current(&listener)?
         .iter()
         .filter_map(|n| n.Id().ok())
@@ -101,7 +101,7 @@ fn run(handler: impl Fn(NotificationEvent)) -> windows::core::Result<()> {
     Ok(())
 }
 
-/// The change event, when Windows allows it for this app.
+/// the change event, when windows allows it for this app.
 fn subscribe(listener: &UserNotificationListener, tx: &Sender<()>) -> bool {
     let tx = tx.clone();
     let handler =
@@ -174,8 +174,8 @@ fn read(
     })
 }
 
-/// Classic (non-Store) apps have no logo for listeners: their Start menu
-/// icon then, from the shell. On its own thread, as the shell wants a
+/// classic (non-store) apps have no logo for listeners: their start menu
+/// icon then, from the shell. on its own thread, as the shell wants a
 /// single-threaded apartment and this worker is multithreaded.
 fn shell_icon(app_id: &str) -> Option<Artwork> {
     let item = format!("shell:AppsFolder\\{app_id}");
@@ -189,7 +189,7 @@ fn shell_icon(app_id: &str) -> Option<Artwork> {
     })
 }
 
-/// Whether Windows holds banners back (Do not disturb, focus): anything
+/// whether windows holds banners back (do not disturb, focus): anything
 /// but the normal mode.
 pub fn notifications_quiet() -> bool {
     ToastNotificationManager::GetDefault()
@@ -197,14 +197,14 @@ pub fn notifications_quiet() -> bool {
         .is_ok_and(|mode| mode != ToastNotificationMode::Unrestricted)
 }
 
-/// Removes a notification from the notification centre.
+/// removes a notification from the notification centre.
 pub fn dismiss_notification(id: u32) {
     if let Ok(listener) = UserNotificationListener::Current() {
         let _ = listener.RemoveNotification(id);
     }
 }
 
-/// Opens the app that sent a notification, by its app user model id.
+/// opens the app that sent a notification, by its app user model id.
 pub fn launch_app(app_id: &str) -> Result<(), String> {
     std::process::Command::new("explorer.exe")
         .arg(format!("shell:AppsFolder\\{app_id}"))

@@ -1,4 +1,4 @@
-/** One subscription to the notifications, shared by every view. */
+/** one subscription to the notifications, shared by every view. */
 import { useSyncExternalStore } from "react";
 import { getNotifications, onNotifications, type NotificationItem } from "../../ipc/notifications";
 

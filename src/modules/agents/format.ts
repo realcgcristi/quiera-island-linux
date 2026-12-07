@@ -2,16 +2,16 @@ import type { AgentAction, AgentDiffLine, AgentQuestion, AgentRequest, AgentSess
 import type { Size } from "../../island/geometry";
 import type { Messages } from "../../i18n";
 
-/** Rows in the open panel, at most. */
+/** rows in the open panel, at most. */
 export const AGENT_ROWS = 5;
 const ROW_HEIGHT = 50;
 
-/** Waiting for its user: allowing something, or answering a question. */
+/** waiting for its user: allowing something, or answering a question. */
 export const needsYou = (s: AgentSession) => s.state === "waiting" || s.state === "question";
 const active = (s: AgentSession) => s.state === "working" || needsYou(s);
 
 /**
- * The session the closed island shows: one that needs its user first (the
+ * the session the closed island shows: one that needs its user first (the
  * one waiting longest), else the latest at work; and how many others are active.
  */
 export function leadSession(sessions: readonly AgentSession[]): { session: AgentSession; more: number } | null {
@@ -23,8 +23,8 @@ export function leadSession(sessions: readonly AgentSession[]): { session: Agent
 }
 
 /**
- * What changed worth a peek between two lists: a session that has just
- * finished, or has just started to wait. Sessions new to the list are not
+ * what changed worth a peek between two lists: a session that has just
+ * finished, or has just started to wait. sessions new to the list are not
  * news: the island did not see them before.
  */
 export function agentNews(before: readonly AgentSession[], after: readonly AgentSession[]): { session: AgentSession; kind: "done" | "waiting" } | null {
@@ -38,11 +38,11 @@ export function agentNews(before: readonly AgentSession[], after: readonly Agent
   return news;
 }
 
-/** "Modifie auth.ts", "Lance npm test", or what the state says. */
+/** "modifie auth.ts", "lance npm test", or what the state says. */
 export function describe(s: AgentSession, t: Messages["agents"]): string {
   switch (s.state) {
     case "waiting": {
-      // What it waits to do, when known: "Attend ton accord : Lance npm test".
+      // what it waits to do, when known: "attend ton accord : lance npm test".
       const verb = s.tool ? t.tools[s.tool] : undefined;
       return verb && s.target ? `${t.needsYou} : ${verb} ${s.target}` : t.needsYou;
     }
@@ -62,22 +62,22 @@ export function describe(s: AgentSession, t: Messages["agents"]): string {
   }
 }
 
-/** Whole minutes since `since`. */
+/** whole minutes since `since`. */
 export function minutesSince(since: number, now: number): number {
   return Math.max(0, Math.floor((now - since) / 60_000));
 }
 
-/** The row of usage rings at the top of the agents tab. */
+/** the row of usage rings at the top of the agents tab. */
 export const USAGE_ROW_HEIGHT = 34;
 
-/** Steps shown under the session in focus, at most. */
+/** steps shown under the session in focus, at most. */
 export const AGENT_STEPS = 4;
 const STEP_HEIGHT = 30;
 
 /**
- * The open panel: a row per session (those that need their user first),
+ * the open panel: a row per session (those that need their user first),
  * and under the one in focus (hovered, else the first), its latest steps.
- * Steps, then rows, give way until it fits in `maxHeight`.
+ * steps, then rows, give way until it fits in `maxHeight`.
  */
 export function agentsLayout(
   sessions: readonly AgentSession[],
@@ -88,14 +88,14 @@ export function agentsLayout(
   let rows = sortSessions(sessions).slice(0, AGENT_ROWS);
   const focus = rows.find((s) => s.id === focusId) ?? rows[0] ?? null;
   let steps = Math.min(focus?.recent.length ?? 0, AGENT_STEPS);
-  // The session in focus says how full its context is, above its steps.
+  // the session in focus says how full its context is, above its steps.
   const contextLine = focus?.context != null ? 1 : 0;
   const details = () => steps + contextLine;
   const height = () =>
     20 + (usageRow ? USAGE_ROW_HEIGHT : 0) + Math.max(1, rows.length) * ROW_HEIGHT + (details() > 0 ? details() * STEP_HEIGHT + 6 : 0);
   while (height() > maxHeight && steps > 0) steps--;
   while (height() > maxHeight && rows.length > 1) {
-    // The last row that is not the one in focus gives way.
+    // the last row that is not the one in focus gives way.
     const drop = [...rows].reverse().find((s) => s !== focus);
     if (!drop) break;
     rows = rows.filter((s) => s !== drop);
@@ -103,7 +103,7 @@ export function agentsLayout(
   return { rows, focus: focus?.id ?? null, steps, size: [420, height(), 26] };
 }
 
-/** What opening a step does: a file, a page, a web search, or nothing. */
+/** what opening a step does: a file, a page, a web search, or nothing. */
 export function stepKind(step: AgentAction): "file" | "page" | "search" | "command" | "other" {
   switch (step.tool) {
     case "Read":
@@ -124,31 +124,31 @@ export function stepKind(step: AgentAction): "file" | "page" | "search" | "comma
   }
 }
 
-/** "Lu auth.ts", "Consulté docs.rs". */
+/** "lu auth.ts", "consulté docs.rs". */
 export function stepText(step: AgentAction, t: Messages["agents"]): string {
   const verb = t.steps[step.tool] ?? step.tool;
   return step.target ? `${verb} ${step.target}` : verb;
 }
 
-/** The question card: as tall as its longest list of options. */
+/** the question card: as tall as its longest list of options. */
 export function questionCardSize(questions: readonly AgentQuestion[]): Size {
   const options = Math.max(1, ...questions.map((q) => q.options.length));
   return [460, 134 + options * 42, 28];
 }
 
-/** A plan to approve: room for a few of its lines. */
+/** a plan to approve: room for a few of its lines. */
 export const PLAN_CARD_SIZE: Size = [460, 236, 28];
 
-/** Lines of a change shown at once (more scroll). */
+/** lines of a change shown at once (more scroll). */
 export const DIFF_LINES = 9;
 const DIFF_LINE_HEIGHT = 17;
 
-/** A change to allow: the card, with room for its lines. */
+/** a change to allow: the card, with room for its lines. */
 export function diffCardSize(diff: readonly AgentDiffLine[]): Size {
   return [500, 122 + 24 + Math.min(diff.length, DIFF_LINES) * DIFF_LINE_HEIGHT, 28];
 }
 
-/** An agent's usage windows, the fullest first; and its fullest one. */
+/** an agent's usage windows, the fullest first; and its fullest one. */
 export function fullest(usage: AgentUsage | undefined): AgentUsage["windows"][number] | null {
   if (!usage || usage.windows.length === 0) return null;
   return usage.windows.reduce((a, b) => (b.used > a.used ? b : a));
@@ -161,16 +161,16 @@ export function span(minutes: number, days: string): string {
   return `${Math.round(minutes / 1440)} ${days}`;
 }
 
-/** The pill shows the ring only when a limit nears: below, it stays out of the way. */
+/** the pill shows the ring only when a limit nears: below, it stays out of the way. */
 export const RING_IN_PILL_FROM = 75;
 
-/** The ring's colour: calm, then orange, then red as a limit nears. */
+/** the ring's colour: calm, then orange, then red as a limit nears. */
 export function usageTone(used: number): "ok" | "high" | "full" {
   return used >= 90 ? "full" : used >= 75 ? "high" : "ok";
 }
 
 /**
- * The newest session first, in the order they started: a row never moves
+ * the newest session first, in the order they started: a row never moves
  * under the pointer as states change (the colour says who needs you).
  */
 export function sortSessions(sessions: readonly AgentSession[]): AgentSession[] {
@@ -178,7 +178,7 @@ export function sortSessions(sessions: readonly AgentSession[]): AgentSession[] 
 }
 
 /**
- * A permission, as the island asks it: what the agent wants to do, what to,
+ * a permission, as the island asks it: what the agent wants to do, what to,
  * and for an edit, its size ("+3 −1").
  */
 export function requestLine(r: AgentRequest, t: Messages["agents"]["request"]): { verb: string; what: string | null; size: string | null } {

@@ -2,17 +2,17 @@ import { Component, type ReactNode } from "react";
 import { reportError } from "./errors";
 
 interface State {
-  /** The views crashed and wait to start again. */
+  /** the views crashed and wait to start again. */
   broken: boolean;
-  /** Crashes so far; the key that remounts the views. */
+  /** crashes so far; the key that remounts the views. */
   failures: number;
 }
 
-/** Restarts, at most: a view that keeps crashing is left out. */
+/** restarts, at most: a view that keeps crashing is left out. */
 const MAX_RESTARTS = 5;
 
 /**
- * Catches a crash of the views below it: the error goes to the log, and the
+ * catches a crash of the views below it: the error goes to the log, and the
  * views start again a moment later, instead of a frozen or empty window.
  */
 export class Recover extends Component<{ where: string; children: ReactNode }, State> {

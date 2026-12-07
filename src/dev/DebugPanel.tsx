@@ -1,7 +1,7 @@
 /**
- * Development-only controls for the island's states and motion. Rendered at
+ * development-only controls for the island's states and motion. rendered at
  * the bottom of the island window; its own rectangle is added to the window
- * region so it can be clicked. Never shipped: `import.meta.env.DEV` only.
+ * region so it can be clicked. never shipped: `import.meta.env.DEV` only.
  */
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import type { IslandController } from "../machine/controller";

@@ -1,46 +1,165 @@
-//! Linux: not implemented yet. Compiled in CI so portable code stays portable.
+mod agents;
+mod clipboard;
+mod controls;
+mod desktop;
+mod media;
+mod window;
 
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use gio::glib::variant::ToVariant;
+use serde::Serialize;
 use tauri::WebviewWindow;
 
 use super::Capabilities;
-use crate::island::geometry::PhysRect;
+
+pub use agents::{send_agent_message, serve_agent_pipe};
+pub use clipboard::{start_clipboard_watch, write_clipboard};
+pub use controls::{
+    read_controls, set_app_mute, set_app_volume, set_default_output, set_master_mute,
+    set_master_volume, set_radio, start_bluetooth_watch, start_peek_watch,
+};
+pub use desktop::{
+    file_thumbnail, fixed_drives, lan_addresses, launch_app, list_apps, process_running,
+    set_autostart, start_in_terminal, wait_for_process_exit,
+};
+pub(crate) use media::local_lyrics;
+pub use media::start_media;
+pub use window::{
+    agent_window, allow_island_camera, focus_island, focus_window, island_has_focus,
+    on_island_hotkey, pointer, prepare_island_window, raise_island, restore_focus,
+    set_island_click_through, set_island_hotkey, set_island_region, set_launcher_hotkey,
+    show_island_window, start_launcher_hotkey, start_system_watch, tune_webview, watch_file_drops,
+    watch_webview,
+    window_in_front, window_title,
+};
 
 pub fn capabilities() -> Capabilities {
-    Capabilities::none("linux")
+    Capabilities {
+        platform: "linux",
+        island_window: std::env::var_os("DISPLAY").is_some(),
+        media: true,
+        volume: desktop::available("pactl"),
+        power: Path::new("/sys/class/power_supply").is_dir(),
+        pass_through: Some(window::passthrough()),
+        linux: None,
+    }
 }
 
-pub fn prepare_island_window(_window: &WebviewWindow) {}
-
-pub fn set_island_click_through(_on: bool) {}
-
-pub fn pointer() -> Option<(i32, i32, bool)> {
-    None
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinuxStatus {
+    desktop: Option<String>,
+    session: &'static str,
+    players: Option<usize>,
+    audio: bool,
+    wifi: bool,
+    bluetooth: bool,
+    camera: bool,
+    camera_stack: Option<bool>,
+    claude: bool,
+    codex: bool,
+    terminal: bool,
 }
 
-pub fn show_island_window(window: &WebviewWindow) {
-    let _ = window.show();
+fn names(bus: gio::BusType) -> Option<Vec<String>> {
+    gio::bus_get_sync(bus, gio::Cancellable::NONE)
+        .ok()?
+        .call_sync(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "ListNames",
+            None,
+            None,
+            gio::DBusCallFlags::NO_AUTO_START,
+            500,
+            gio::Cancellable::NONE,
+        )
+        .ok()?
+        .get::<(Vec<String>,)>()
+        .map(|(names,)| names)
 }
 
-pub fn set_island_region(_window: &WebviewWindow, _rects: &[PhysRect]) {}
-
-pub fn start_system_watch(_handler: impl Fn(super::SystemEvent) + Send + 'static) {}
-
-pub fn watch_webview(
-    _window: &WebviewWindow,
-    _handler: impl Fn(super::WebviewFailure) + Send + 'static,
-) {
+fn camera() -> bool {
+    if std::fs::read_dir("/dev")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|entry| {
+            let name = entry.file_name();
+            name.to_str()
+                .and_then(|name| name.strip_prefix("video"))
+                .is_some_and(|id| id.parse::<u32>().is_ok())
+        })
+    {
+        return true;
+    }
+    let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) else {
+        return false;
+    };
+    bus.call_sync(
+        Some("org.freedesktop.portal.Desktop"),
+        "/org/freedesktop/portal/desktop",
+        "org.freedesktop.DBus.Properties",
+        "Get",
+        Some(&("org.freedesktop.portal.Camera", "IsCameraPresent").to_variant()),
+        None,
+        gio::DBusCallFlags::NO_AUTO_START,
+        500,
+        gio::Cancellable::NONE,
+    )
+    .ok()
+    .and_then(|reply| reply.get::<(gio::glib::Variant,)>()?.0.get::<bool>())
+    .unwrap_or(false)
 }
 
-pub fn watch_file_drops(
-    _window: &WebviewWindow,
-    _handler: impl Fn(Vec<std::path::PathBuf>) + Send + 'static,
-) {
+pub fn linux_status() -> LinuxStatus {
+    let system = names(gio::BusType::System).unwrap_or_default();
+    let service = |name| system.iter().any(|running| running == name);
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    LinuxStatus {
+        desktop: std::env::var("XDG_CURRENT_DESKTOP")
+            .ok()
+            .filter(|name| !name.is_empty()),
+        session: if window::passthrough() {
+            "X11"
+        } else {
+            "XWayland"
+        },
+        players: names(gio::BusType::Session).map(|names| {
+            names
+                .iter()
+                .filter(|name| name.starts_with("org.mpris.MediaPlayer2."))
+                .count()
+        }),
+        audio: desktop::available("pactl") && output("pactl", &["info"]).is_ok(),
+        wifi: service("org.freedesktop.NetworkManager") && desktop::available("nmcli"),
+        bluetooth: service("org.bluez") && desktop::available("bluetoothctl"),
+        camera: camera(),
+        camera_stack: desktop::available("gst-inspect-1.0")
+            .then(|| output("gst-inspect-1.0", &["autoaudiosink"]).is_ok()),
+        claude: crate::agents::find_agent("claude", home.as_deref()).is_some(),
+        codex: crate::agents::find_agent("codex", home.as_deref()).is_some(),
+        terminal: desktop::terminal().is_some(),
+    }
 }
 
-pub fn start_clipboard_watch(_handler: impl Fn(crate::clipboard::ClipContent) + Send + 'static) {}
-
-pub fn write_clipboard(_content: &crate::clipboard::ClipContent) -> Result<(), String> {
-    Err("not implemented on this platform yet".into())
+pub(crate) fn output(program: &str, args: &[&str]) -> Result<String, String> {
+    let output = Command::new(program)
+        .env("LC_ALL", "C")
+        .args(args)
+        .output()
+        .map_err(|error| format!("{program}: {error}"))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    } else {
+        Err(format!(
+            "{program}: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ))
+    }
 }
 
 pub fn start_notification_watch(
@@ -50,170 +169,58 @@ pub fn start_notification_watch(
 
 pub fn dismiss_notification(_id: u32) {}
 
-pub fn launch_app(_app_id: &str) -> Result<(), String> {
-    Err("not implemented on this platform yet".into())
-}
-
 pub fn notifications_quiet() -> bool {
-    false
+    use gio::glib::Variant;
+    gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)
+        .ok()
+        .and_then(|bus| {
+            bus.call_sync(
+                Some("org.freedesktop.Notifications"),
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.DBus.Properties",
+                "Get",
+                Some(&("org.freedesktop.Notifications", "Inhibited").to_variant()),
+                None,
+                gio::DBusCallFlags::NO_AUTO_START,
+                500,
+                gio::Cancellable::NONE,
+            )
+            .ok()
+        })
+        .and_then(|result| result.get::<(Variant,)>()?.0.get::<bool>())
+        .unwrap_or(false)
 }
-
-pub fn read_controls() -> crate::controls::RawControls {
-    crate::controls::RawControls {
-        radios: Vec::new(),
-        outputs: Vec::new(),
-        master: None,
-        apps: Vec::new(),
-    }
-}
-
-const NOT_YET: &str = "not implemented on this platform yet";
-
-pub fn set_radio(_kind: crate::controls::RadioKind, _on: bool) -> Result<(), String> {
-    Err(NOT_YET.into())
-}
-
-pub fn set_default_output(_id: &str) -> Result<(), String> {
-    Err(NOT_YET.into())
-}
-
-pub fn set_master_volume(_level: u8) -> Result<(), String> {
-    Err(NOT_YET.into())
-}
-
-pub fn set_master_mute(_muted: bool) -> Result<(), String> {
-    Err(NOT_YET.into())
-}
-
-pub fn set_app_volume(_path: &std::path::Path, _level: u8) -> Result<(), String> {
-    Err(NOT_YET.into())
-}
-
-pub fn set_app_mute(_path: &std::path::Path, _muted: bool) -> Result<(), String> {
-    Err(NOT_YET.into())
-}
-
-pub fn start_launcher_hotkey(_handler: impl Fn() + Send + 'static) {}
-
-pub fn on_island_hotkey(_handler: impl Fn() + Send + Sync + 'static) {}
-
-pub fn raise_island() {}
-
-pub fn set_island_hotkey(_hotkey: &crate::settings::Hotkey) -> bool {
-    false
-}
-
-pub fn set_launcher_hotkey(_shortcut: Option<crate::settings::Shortcut>) -> bool {
-    false
-}
-
-pub fn set_autostart(_enabled: bool) -> Result<(), String> {
-    Err("not implemented on this platform yet".into())
-}
-
-pub fn focus_island(_window: &WebviewWindow) {}
-
-pub fn restore_focus() {}
-
-pub fn set_webview_memory_low(_window: &WebviewWindow, _low: bool) {}
-
-pub fn lower_thread_priority() {}
 
 pub fn install_crash_logger() {}
 
-/// For now, the home folder only.
-pub fn fixed_drives() -> Vec<std::path::PathBuf> {
-    std::env::var_os("HOME")
-        .map(std::path::PathBuf::from)
-        .into_iter()
-        .collect()
+pub fn set_webview_memory_low(_window: &WebviewWindow, low: bool) {
+    #[cfg(target_env = "gnu")]
+    if low {
+        tauri::async_runtime::spawn_blocking(|| unsafe { libc::malloc_trim(0) });
+    }
+    #[cfg(not(target_env = "gnu"))]
+    let _ = low;
 }
 
-pub fn island_has_focus() -> bool {
-    true
+pub fn lower_thread_priority() {
+    unsafe { libc::nice(5) };
 }
 
-pub fn list_apps() -> Vec<crate::launcher::LaunchApp> {
-    Vec::new()
+pub fn share_files(_window: &WebviewWindow, _paths: &[PathBuf]) -> Result<(), String> {
+    Err("The system share panel is unavailable on Linux".into())
 }
 
-/// Not implemented yet: a short pause instead of a real wait.
-pub fn wait_for_process_exit(_pid: u32, _timeout: std::time::Duration) {
-    std::thread::sleep(std::time::Duration::from_secs(1));
-}
-
-pub fn start_media(
-    _on_update: impl Fn(Option<crate::media::MediaSnapshot>) + Send + 'static,
-) -> Option<super::MediaControl> {
-    None
-}
-
-pub fn file_thumbnail(_path: &std::path::Path, _size: u32) -> Option<Vec<u8>> {
-    None
-}
-
-pub fn start_peek_watch(_handler: impl Fn(crate::peeks::SystemPeek) + Send + Sync + 'static) {}
-
-pub fn start_bluetooth_watch(_handler: impl Fn(crate::peeks::SystemPeek) + Send + Sync + 'static) {}
-
-pub fn share_files(_window: &WebviewWindow, _paths: &[std::path::PathBuf]) -> Result<(), String> {
-    Err("not implemented on this platform yet".into())
-}
-
-pub fn lan_addresses() -> Vec<std::net::Ipv4Addr> {
-    Vec::new()
-}
-
-/// Whether the system shows itself in French (from LANG / LC_ALL).
 pub fn system_prefers_french() -> bool {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
-        .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
-        .is_some_and(|l| l.to_lowercase().starts_with("fr"))
+        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+        .is_some_and(|locale| locale.to_lowercase().starts_with("fr"))
 }
 
-pub fn allow_island_camera(_window: &WebviewWindow) {}
-
-/// No agents' channel on this platform yet: nothing is received.
-pub fn serve_agent_pipe(
-    _handler: impl Fn(String, &dyn Fn() -> bool) -> Option<String> + Send + Sync + 'static,
-) {
+pub fn play_system_sound(_alias: &str) {
+    std::thread::spawn(|| {
+        let _ = Command::new("canberra-gtk-play")
+            .args(["--id", "message-new-instant"])
+            .status();
+    });
 }
-
-pub fn send_agent_message(_message: &str, _reply: bool) -> Option<String> {
-    None
-}
-
-pub fn agent_window(_project: &str) -> Option<isize> {
-    None
-}
-
-pub fn focus_window(_window: isize) -> bool {
-    false
-}
-
-pub fn window_in_front(_window: isize) -> bool {
-    false
-}
-
-pub fn process_running(_name: &str) -> bool {
-    false
-}
-
-pub fn window_title(_window: isize) -> String {
-    String::new()
-}
-
-pub fn short_path(_path: &str) -> Option<String> {
-    None
-}
-
-pub fn start_in_terminal(
-    _program: &std::path::Path,
-    _task: &str,
-    _folder: &std::path::Path,
-) -> Result<(), String> {
-    Err("not implemented on this platform yet".into())
-}
-
-pub fn play_system_sound(_alias: &str) {}

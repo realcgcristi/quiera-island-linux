@@ -5,10 +5,10 @@ import { localeOf, resolveLang } from "../../i18n";
 import { useSettings } from "../../settings/store";
 import "./clock.css";
 
-/** The open panel when nothing plays: time and date. */
+/** the open panel when nothing plays: time and date. */
 export const CLOCK_PANEL_SIZE: Size = [260, 92, 26];
 
-/** The current time, re-rendering once a minute, on the minute. */
+/** the current time, re-rendering once a minute, on the minute. */
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -24,13 +24,13 @@ function useNow(): Date {
   return now;
 }
 
-/** Windows' own date format, unless a language is chosen in the settings. */
+/** windows' own date format, unless a language is chosen in the settings. */
 function useLocale(): string | undefined {
   const language = useSettings().general.language;
   return language === "system" ? undefined : localeOf(resolveLang(language));
 }
 
-/** The pill at rest: just the time. */
+/** the pill at rest: just the time. */
 export function IdleClock() {
   const now = useNow();
   const locale = useLocale();
@@ -41,7 +41,7 @@ export function IdleClock() {
   );
 }
 
-/** Open without music: the time, large, and the day. */
+/** open without music: the time, large, and the day. */
 export function ClockPanel() {
   const now = useNow();
   const locale = useLocale();

@@ -5,15 +5,17 @@ import { useT } from "../../i18n";
 import { primeChime } from "./chime";
 import { formatCountdown } from "./duration";
 import { leftAt, progressAt, type Timer } from "./state";
-import { pauseTimer, restartTimer, resumeTimer, startTimer, stopTimer, useTimer } from "./store";
+import { pauseTimer, restartTimer, resumeTimer, startTimer, stopTimer, TIMER_LIMIT, useTimer, useTimers, type EventTimer } from "./store";
+import { readLocal, writeLocal } from "../local";
+import { CommunityIcon } from "../community/icons";
 import "./timer.css";
 
-/** The closed island while a timer runs. */
+/** the closed island while a timer runs. */
 export const TIMER_ACTIVITY_SIZE: Size = [156, 34, 17];
 
-/** The open panel's content: the wheels to pick a duration, or the countdown. */
-export function timerPanelSize(timer: Timer | null): Size {
-  return timer ? [380, 92, 28] : [380, 124, 28];
+/** the open panel's content: the wheels to pick a duration, or the countdown. */
+export function timerPanelSize(): Size {
+  return [522, 255, 28];
 }
 
 export function TimerIcon({ size = 18 }: { size?: number }) {
@@ -58,7 +60,7 @@ function RepeatGlyph() {
   );
 }
 
-/** The time, re-rendering as each second of the countdown passes. */
+/** the time, re-rendering as each second of the countdown passes. */
 function useTimerNow(timer: Timer | null): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -70,8 +72,8 @@ function useTimerNow(timer: Timer | null): number {
     const tick = () => {
       const at = Date.now();
       setNow(at);
-      // Just after the next whole second of what is left.
-      handle = setTimeout(tick, ((timer.endsAt - at) % 1000) + 5);
+      // just after the next whole second of what is left.
+      if (timer.endsAt > at) handle = setTimeout(tick, ((timer.endsAt - at) % 1000) + 5);
     };
     tick();
     return () => clearTimeout(handle);
@@ -79,7 +81,7 @@ function useTimerNow(timer: Timer | null): number {
   return now;
 }
 
-/** A ring that empties as the time runs out. */
+/** a ring that empties as the time runs out. */
 function Ring({ progress, size }: { progress: number; size: number }) {
   const r = size / 2 - 2;
   const length = 2 * Math.PI * r;
@@ -99,10 +101,11 @@ function Ring({ progress, size }: { progress: number; size: number }) {
   );
 }
 
-/** The closed island while a timer runs: the ring, and what is left. */
+/** the closed island while a timer runs: the ring, and what is left. */
 export function TimerActivity() {
   const t = useT().timer;
   const timer = useTimer();
+  const count = useTimers().length;
   const now = useTimerNow(timer);
   if (!timer) return null;
   if (timer.phase === "ringing") {
@@ -119,22 +122,23 @@ export function TimerActivity() {
     <div className={`timer-activity ${timer.phase === "paused" ? "timer-activity--paused" : ""}`}>
       <Ring progress={progressAt(timer, now)} size={18} />
       <span className="timer-activity-time">{formatCountdown(leftAt(timer, now))}</span>
+      {count > 1 && <span className="timer-activity-count">+{count - 1}</span>}
     </div>
   );
 }
 
-/** Height of one row of a wheel (matches `timer.css`). */
+/** height of one row of a wheel (matches `timer.css`). */
 const ROW = 30;
 const LAST_KEY = "quiera.timer.last";
-/** The wheel's glide: quick, with no bounce past the row. */
+/** the wheel's glide: quick, with no bounce past the row. */
 const GLIDE = { type: "spring", stiffness: 380, damping: 36, mass: 0.8 } as const;
-/** A trackpad sends small deltas: this much makes one row. */
+/** a trackpad sends small deltas: this much makes one row. */
 const WHEEL_STEP = 50;
 
 /**
- * A wheel of numbers, as on a phone, moved by a spring on the GPU: one
+ * a wheel of numbers, as on a phone, moved by a spring on the gpu: one
  * notch of the mouse wheel is one row, a drag throws it, a click on a row
- * brings it to the middle. The middle row is the value.
+ * brings it to the middle. the middle row is the value.
  */
 function Wheel({ value, max, unit, label, onChange }: { value: number; max: number; unit: string; label: string; onChange(v: number): void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -155,14 +159,14 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
   const goRef = useRef(go);
   goRef.current = go;
 
-  // React's wheel listener is passive: taking the wheel needs a real one.
+  // react's wheel listener is passive: taking the wheel needs a real one.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     let pending = 0;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      // A mouse notch is one row; a trackpad's small deltas add up to one.
+      // a mouse notch is one row; a trackpad's small deltas add up to one.
       pending += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : Math.sign(e.deltaY) * WHEEL_STEP;
       const rows = Math.trunc(pending / WHEEL_STEP) || (Math.abs(e.deltaY) >= WHEEL_STEP ? Math.sign(e.deltaY) : 0);
       if (!rows) return;
@@ -201,7 +205,7 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
         if (!d) return;
         const dy = e.clientY - d.startY;
         if (Math.abs(dy) > 3) d.moved = true;
-        // Past the ends it resists, as on a phone.
+        // past the ends it resists, as on a phone.
         const raw = d.from + dy;
         const low = -max * ROW;
         y.set(raw > 0 ? raw / 3 : raw < low ? low + (raw - low) / 3 : raw);
@@ -211,12 +215,12 @@ function Wheel({ value, max, unit, label, onChange }: { value: number; max: numb
         drag.current = null;
         if (!d) return;
         if (!d.moved) {
-          // A click: the row under the pointer comes to the middle.
+          // a click: the row under the pointer comes to the middle.
           const box = e.currentTarget.getBoundingClientRect();
           go(target.current + Math.round((e.clientY - (box.top + box.height / 2)) / ROW));
           return;
         }
-        // Thrown: it lands where its speed would carry it.
+        // thrown: it lands where its speed would carry it.
         const landing = y.get() + y.getVelocity() * 0.12;
         go(Math.round(-landing / ROW));
       }}
@@ -246,53 +250,52 @@ function readLast(): number {
   }
 }
 
-/** No timer yet: hours, minutes and seconds on wheels, and Start. */
-function TimerPicker() {
+/** no timer yet: hours, minutes and seconds on wheels, and start. */
+function TimerPicker({ full, start, save }: { full: boolean; start(ms: number, name: string): void; save(ms: number, name: string): void }) {
   const t = useT().timer;
   const [initial] = useState(readLast);
+  const [name, setName] = useState("");
   const [h, setH] = useState(Math.floor(initial / 3_600_000));
   const [m, setM] = useState(Math.floor((initial % 3_600_000) / 60_000));
   const [s, setS] = useState(Math.floor((initial % 60_000) / 1000));
   const ms = ((h * 60 + m) * 60 + s) * 1000;
-  const start = (e: React.MouseEvent) => {
+  const run = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!ms) return;
     try {
       localStorage.setItem(LAST_KEY, String(ms));
     } catch {
-      // Not remembered: the wheels start at 5 minutes next time.
+      // not remembered: the wheels start at 5 minutes next time.
     }
-    // The chime is allowed from this click on.
-    primeChime();
-    startTimer(ms, false);
+    start(ms, name);
   };
   return (
-    <div className="timer-picker">
+    <div className="timer-custom">
+      <div className="timer-custom-name">
+        <input data-island-editor className="community-input" value={name} onChange={(event) => setName(event.target.value)} maxLength={60}
+          aria-label={t.presetName} placeholder={t.presetName} />
+        <button type="button" className="community-button" disabled={!ms || !name.trim()} onClick={() => save(ms, name)}>{t.savePreset}</button>
+      </div>
+      <div className="timer-picker">
       <div className="timer-wheels">
         <span className="timer-wheels-band" aria-hidden="true" />
         <Wheel value={h} max={23} unit="h" label={t.hours} onChange={setH} />
         <Wheel value={m} max={59} unit="min" label={t.minutes} onChange={setM} />
         <Wheel value={s} max={59} unit="s" label={t.seconds} onChange={setS} />
       </div>
-      <button className="timer-round timer-round--start" disabled={!ms} onClick={start}>
+      <button className="timer-round timer-round--start" disabled={!ms || full} onClick={run}>
         {t.start}
       </button>
+      </div>
     </div>
   );
 }
 
-/** The timer's tab: the wheels, or the countdown with its two round buttons. */
-export function TimerPanel() {
+function TimerRow({ entry, now }: { entry: EventTimer; now: number }) {
   const t = useT().timer;
-  const timer = useTimer();
-  const now = useTimerNow(timer);
-  if (!timer) return <TimerPicker />;
-  const press = (action: () => void) => (e: React.MouseEvent) => {
-    e.stopPropagation();
-    action();
-  };
+  const { id, timer } = entry;
   const ringing = timer.phase === "ringing";
-  const name = timer.pomodoro ? t.pomodoro : t.title;
+  const name = entry.name || (timer.pomodoro ? t.pomodoro : t.title);
   const [mainLabel, mainAction, mainGlyph] = ringing
     ? [t.restart, restartTimer, <RepeatGlyph />]
     : timer.phase === "paused"
@@ -300,18 +303,86 @@ export function TimerPanel() {
       : [t.pause, pauseTimer, <PauseGlyph />];
   return (
     <div className={`timer-live ${ringing ? "timer-live--ringing" : ""} ${timer.phase === "paused" ? "timer-live--paused" : ""}`}>
-      <div className="timer-live-buttons">
-        <button className="timer-circle timer-circle--gray" aria-label={t.stop} title={t.stop} onClick={press(stopTimer)}>
-          <CloseGlyph />
-        </button>
-        <button className="timer-circle timer-circle--orange" aria-label={mainLabel} title={mainLabel} onClick={press(mainAction)}>
-          {mainGlyph}
-        </button>
-      </div>
+      <Ring progress={progressAt(timer, now)} size={40} />
       <div className="timer-live-text">
         <span className="timer-live-name">{timer.phase === "paused" ? `${name} · ${t.paused}` : name}</span>
         <span className="timer-live-time">{ringing ? t.done : formatCountdown(leftAt(timer, now))}</span>
       </div>
+      <div className="timer-live-buttons">
+        <button type="button" className="timer-circle timer-circle--orange" aria-label={mainLabel} title={mainLabel} onClick={() => mainAction(id)}>{mainGlyph}</button>
+        <button type="button" className="timer-circle timer-circle--gray" aria-label={t.stop} title={t.stop} onClick={() => stopTimer(id)}><CloseGlyph /></button>
+      </div>
     </div>
   );
+}
+
+interface Preset { id: string; name: string; ms: number }
+const PRESETS = "quiera.timer.presets";
+type Pane = "running" | "presets" | "custom";
+
+function TimerList({ entries }: { entries: EventTimer[] }) {
+  const t = useT().timer;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    let handle: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      let next = Infinity;
+      for (const { timer } of entries) {
+        if (timer.phase === "running" && timer.endsAt > current) next = Math.min(next, (timer.endsAt - current) % 1000);
+      }
+      if (Number.isFinite(next)) handle = setTimeout(tick, next + 12);
+    };
+    tick();
+    return () => clearTimeout(handle);
+  }, [entries]);
+  return <div className="timer-list">{entries.length ? entries.map((entry) => <TimerRow key={entry.id} entry={entry} now={now} />)
+    : <p className="community-status">{t.noTimers}</p>}</div>;
+}
+
+export function TimerPanel() {
+  const t = useT().timer;
+  const entries = useTimers();
+  const [pane, setPane] = useState<Pane>(entries.length ? "running" : "presets");
+  const [presets, setPresets] = useState(() => readLocal<Preset[]>(PRESETS, [], (items) => Array.isArray(items) && items.every((item) => item &&
+    typeof item.id === "string" && typeof item.name === "string" && Number.isFinite(item.ms) && item.ms >= 1000 && item.ms < 86_400_000)));
+  const full = entries.length >= TIMER_LIMIT;
+  const update = (items: Preset[]) => { setPresets(items); writeLocal(PRESETS, items); };
+  const start = (ms: number, name: string, pomodoro = false) => {
+    if (full) return;
+    primeChime();
+    startTimer(ms, pomodoro, name);
+    setPane("running");
+  };
+  return <section className="timer-dashboard">
+    <div className="timer-tabs" role="group" aria-label={t.title}>
+      {(["running", "presets", "custom"] as const).map((id) => <button key={id} type="button" aria-pressed={pane === id} onClick={() => setPane(id)}>
+        {t[id]}{id === "running" && entries.length > 0 && <span>{entries.length}</span>}
+      </button>)}
+    </div>
+    {pane === "running" && <TimerList entries={entries} />}
+    {pane === "custom" && <TimerPicker full={full} start={start} save={(ms, name) => {
+      update([{ id: crypto.randomUUID(), name: name.trim(), ms }, ...presets]);
+      setPane("presets");
+    }} />}
+    {pane === "presets" && <div className="timer-list">
+      <h3>{t.quickPresets}</h3>
+      <div className="timer-preset-grid">
+        {[1, 3, 5, 10, 15, 25].map((minutes) => <button key={minutes} type="button" className="timer-preset" disabled={full}
+          onClick={() => start(minutes * 60_000, minutes === 25 ? t.pomodoro : t.minutesPreset(minutes), minutes === 25)}>
+          <strong>{t.minutesPreset(minutes)}</strong>{minutes === 25 && <small>{t.pomodoro}</small>}
+        </button>)}
+      </div>
+      {presets.length > 0 && <><h3>{t.savedPresets}</h3>
+        {presets.map((preset) => <div key={preset.id} className="timer-saved">
+          <button type="button" className="timer-preset" disabled={full} onClick={() => start(preset.ms, preset.name)}>
+            <strong>{preset.name}</strong><small>{formatCountdown(preset.ms)}</small>
+          </button>
+          <button type="button" className="community-icon-button" aria-label={t.removePreset} title={t.removePreset}
+            onClick={() => update(presets.filter((item) => item.id !== preset.id))}><CommunityIcon name="close" size={13} /></button>
+        </div>)}
+      </>}
+    </div>}
+  </section>;
 }

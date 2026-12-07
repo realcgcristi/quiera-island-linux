@@ -1,6 +1,6 @@
 /**
- * The quick controls' state, read from the system on demand: when the
- * panel opens, then regularly while the Controls tab shows. Apps keep the
+ * the quick controls' state, read from the system on demand: when the
+ * panel opens, then regularly while the controls tab shows. apps keep the
  * order they first appeared in, so the list does not reshuffle under the
  * pointer each time it is read.
  */
@@ -10,7 +10,7 @@ import { getControls, type Controls } from "../../ipc/controls";
 const POLL_MS = 1500;
 
 let state: Controls | null = null;
-/** Whether the output list is unfolded (the panel makes room for it). */
+/** whether the output list is unfolded (the panel makes room for it). */
 let outputsOpen = false;
 const listeners = new Set<() => void>();
 
@@ -51,7 +51,7 @@ export function useOutputsOpen(): boolean {
   return useSyncExternalStore(subscribe, () => outputsOpen);
 }
 
-/** Reads once when `open` turns on, and keeps reading while `polling`. */
+/** reads once when `open` turns on, and keeps reading while `polling`. */
 export function useControlsRefresh(open: boolean, polling: boolean): void {
   useEffect(() => {
     if (open) refreshControls();

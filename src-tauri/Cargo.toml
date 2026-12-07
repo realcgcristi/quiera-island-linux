@@ -7,8 +7,8 @@ license = "GPL-3.0-or-later"
 edition = "2024"
 
 [lib]
-# The `_lib` suffix keeps the lib name distinct from the bin name, which
-# Cargo needs on Windows (rust-lang/cargo#8519).
+# the `_lib` suffix keeps the lib name distinct from the bin name, which
+# cargo needs on windows (rust-lang/cargo#8519).
 name = "quiera_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
@@ -21,26 +21,26 @@ tauri-plugin-log = "2.10"
 tauri-plugin-single-instance = "2.5"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
-# preserve_order: the settings of other apps (Claude Code) are rewritten
+# preserve_order: the settings of other apps (claude code) are rewritten
 # with their keys in the order their owner left them.
 serde_json = { version = "1", features = ["preserve_order"] }
-# Small blocking HTTP client (rustls) for word-synced lyrics.
+# small blocking http client (rustls) for word-synced lyrics.
 ureq = { version = "3.5", features = ["json"] }
 tauri-plugin-opener = "2.7"
-# Dragging shelf items out to other apps.
+# dragging shelf items out to other apps.
 tauri-plugin-drag = "2.1"
 png = "0.18"
 arboard = "3.7"
-# Sending Shelf files to a phone: the link's QR code, and its random token.
+# sending shelf files to a phone: the link's qr code, and its random token.
 qrcode = { version = "0.14", default-features = false }
 getrandom = "0.3"
-# Updates: checks GitHub releases, verifies their signature, installs them.
+# updates: checks github releases, verifies their signature, installs them.
 tauri-plugin-updater = "2.14"
 rrule = "0.14.0"
 chrono-tz = "0.10.4"
 chrono = "0.4.45"
 
-# Same version as Tauri's own dependency, so HWND types match.
+# same version as tauri's own dependency, so hwnd types match.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
 	"Devices_Enumeration",
@@ -88,11 +88,19 @@ windows = { version = "0.62", features = [
 	"Win32_UI_Shell",
 	"Win32_UI_WindowsAndMessaging",
 ] }
-# Same version as wry's, for the WebView2 failure events.
+# same version as wry's, for the webview2 failure events.
 webview2-com = "0.39"
-# Needed by the `implement` macro (COM callbacks) and WinRT collections.
+# needed by the `implement` macro (com callbacks) and winrt collections.
 windows-core = "0.62"
 windows-collections = "0.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gdkx11 = "0.18"
+gio = "0.18"
+gtk = "0.18"
+libc = "0.2"
+webkit2gtk = { version = "2", features = ["v2_40"] }
+x11rb = { version = "0.13", features = ["shape"] }
 
 [profile.release]
 codegen-units = 1

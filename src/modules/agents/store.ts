@@ -1,4 +1,4 @@
-/** The agents' sessions, shared by the island's views, and a clock for their durations. */
+/** the agents' sessions, shared by the island's views, and a clock for their durations. */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getAgentSessions, getAgentsUsage, onAgentSessions, onAgentsUsage, type AgentSession, type AgentUsage } from "../../ipc/agents";
 
@@ -15,7 +15,7 @@ function publish(next: AgentSession[]) {
 export function startAgents(): void {
   if (started) return;
   started = true;
-  // Listen first, then ask: an update between the two is not missed.
+  // listen first, then ask: an update between the two is not missed.
   onAgentSessions(publish)
     .then(() => getAgentSessions())
     .then(publish)
@@ -39,12 +39,12 @@ export function useAgentSessions(): AgentSession[] {
   return useSyncExternalStore(subscribe, () => sessions);
 }
 
-/** How much of each AI's usage limits is used, as last heard. */
+/** how much of each ai's usage limits is used, as last heard. */
 export function useAgentsUsage(): AgentUsage[] {
   return useSyncExternalStore(subscribe, () => usage);
 }
 
-/** The time, every 10 seconds: enough for minutes of work. */
+/** the time, every 10 seconds: enough for minutes of work. */
 export function useAgentsNow(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
