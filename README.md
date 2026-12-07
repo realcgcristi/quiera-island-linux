@@ -1,4 +1,8 @@
-# quiera island for linux
+[![linux ci](https://github.com/realcgcristi/quiera-island-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/realcgcristi/quiera-island-linux/actions/workflows/ci.yml)
+[![linux x86-64 downloads](https://img.shields.io/badge/download-linux%20x86--64-7c3aed)](https://github.com/realcgcristi/quiera-island-linux/releases/latest)
+[![gpl-3.0 license](https://img.shields.io/badge/license-GPL--3.0-6d28d9)](LICENSE)
+
+# ![quiera island for linux community edition](docs/images/readme-hero.png)
 
 a little island at the top of your screen for music, timers, notes, files, and whatever your coding agents are up to. this is a community linux port of [quiera island](https://github.com/quierapro/quiera-island), with the original look and linux integrations underneath.
 
@@ -37,6 +41,12 @@ open **settings**, then **tabs**, to reorder or hide the tabs you don't use. tur
 clipboard history stays in memory and skips entries marked private. notes, pinned cities, units, timers, presets, and song timing adjustments stay in your local profile.
 
 lyrics can come from matching local `.lrc` and `.ttml` files, the player, [unison](https://unison.betterlyrics.org), [amll ttml db](https://github.com/amll-dev/amll-ttml-db), [better lyrics](https://docs.betterlyrics.org), lrclib, or optional netease. unison lyrics show a contributor credit. if you have a better lyrics key, set `QUIERA_BETTER_LYRICS_API_KEY` in the launch environment for cache misses.
+
+## a closer look
+
+![community tools showing system overview, weather, world clock, downloads, and notes](docs/images/community-tools.png)
+
+![desktop tools showing timers, quick controls, github pull requests and contributions, and linux settings](docs/images/desktop-tools.png)
 
 ## build and run
 
