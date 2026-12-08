@@ -1,6 +1,6 @@
 [![linux ci](https://github.com/realcgcristi/quiera-island-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/realcgcristi/quiera-island-linux/actions/workflows/ci.yml)
-[![linux x86-64 downloads](https://img.shields.io/badge/download-linux%20x86--64-7c3aed)](https://github.com/realcgcristi/quiera-island-linux/releases/latest)
-[![gpl-3.0 license](https://img.shields.io/badge/license-GPL--3.0-6d28d9)](LICENSE)
+[![linux x86-64 downloads](docs/images/download-badge.svg)](https://github.com/realcgcristi/quiera-island-linux/releases/latest)
+[![gpl-3.0 license](docs/images/license-badge.svg)](LICENSE)
 
 # ![quiera island for linux community edition](docs/images/readme-hero.png)
 
